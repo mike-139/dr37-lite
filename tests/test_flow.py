@@ -50,12 +50,12 @@ async def test_flow_erfolg(hass):
     assert r["type"] is FlowResultType.CREATE_ENTRY
     assert r["data"]["price_limit"] == 250.0 and r["data"]["interval"] == 60
     await hass.async_block_till_done()
-    st = hass.states.get("sensor.grafikkarte_x_price")
+    st = hass.states.get("sensor.dr37_lite_grafikkarte_x_price")
     assert st is not None and st.state == "299.0"
-    assert hass.states.get("binary_sensor.grafikkarte_x_available").state == "on"
-    assert hass.states.get("sensor.grafikkarte_x_lowest_price").state == "299.0"
-    assert hass.states.get("sensor.grafikkarte_x_source").state == "ok"
-    assert hass.states.get("button.grafikkarte_x_check_now") is not None
+    assert hass.states.get("binary_sensor.dr37_lite_grafikkarte_x_available").state == "on"
+    assert hass.states.get("sensor.dr37_lite_grafikkarte_x_lowest_price").state == "299.0"
+    assert hass.states.get("sensor.dr37_lite_grafikkarte_x_source").state == "ok"
+    assert hass.states.get("button.dr37_lite_grafikkarte_x_check_now") is not None
 
 
 async def test_flow_fehler(hass, _kein_netz):

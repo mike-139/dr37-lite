@@ -18,7 +18,7 @@ class Dr37LiteEntity(CoordinatorEntity[Dr37LiteCoordinator]):
         self._attr_translation_key = key
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry.entry_id)},
-            name=coordinator.item_name,
+            name=f"DR37-Lite {coordinator.item_name}",
             manufacturer="DR-37 Lite",
             model="Produktseite",
             configuration_url=coordinator.url,

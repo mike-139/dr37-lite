@@ -91,7 +91,7 @@ class Dr37LiteConfigFlow(ConfigFlow, domain=DOMAIN):
 
     async def async_step_confirm(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:
-            return self.async_create_entry(title=self._data[CONF_NAME], data=self._data)
+            return self.async_create_entry(title=f"DR37-Lite {self._data[CONF_NAME]}", data=self._data)
         m = self._preview
         preis = "-" if m is None or m.preis is None else f"{m.preis:.2f} {m.waehrung or 'EUR'}"
         verf = "?" if m is None or m.verfuegbar is None else ("ja" if m.verfuegbar else "nein")
