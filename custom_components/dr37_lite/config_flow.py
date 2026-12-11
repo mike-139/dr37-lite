@@ -66,7 +66,7 @@ class Dr37LiteConfigFlow(ConfigFlow, domain=DOMAIN):
                 if abruf.art == fetch.GESPERRT:
                     errors["base"] = "forbidden"
                 elif abruf.art == fetch.BLOCKIERT:
-                    errors["base"] = "blocked"
+                    errors["base"] = "rate_limited" if abruf.status == 429 else "blocked"
                     _LOGGER.warning("Abruf abgelehnt: %s", abruf.meldung)
                 elif abruf.art != fetch.OK:
                     errors["base"] = "fetch_failed"

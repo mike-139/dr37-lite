@@ -99,3 +99,12 @@ async def test_ohne_ausnahme_ist_localhost_gesperrt():
 def test_bot_seite_erkennung():
     assert fetch.ist_bot_seite("<html>Please solve the CAPTCHA</html>")
     assert not fetch.ist_bot_seite("<html>normales Produkt</html>")
+
+
+async def test_429_meldet_wartezeit(monkeypatch):
+    monkeypatch.setenv("DR37_LITE_ERLAUBE_PRIVATE_ZIELE", "1")
+
+    async def h429(_r):
+        return web.Response(status=429, headers={"Retry-After": "60"})
+    a = await _lauf({"/p": h429}, "/p")
+    assert a.art == fetch.BLOCKIERT and a.status == 429 and "60" in a.meldung

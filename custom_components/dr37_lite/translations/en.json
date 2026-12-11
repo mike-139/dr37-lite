@@ -28,7 +28,8 @@
       "forbidden": "This address is not publicly reachable.",
       "blocked": "The website blocks automated requests or shows a bot check. The exact reason (e.g. HTTP code) is in Settings, System, Logs.",
       "fetch_failed": "The page could not be fetched.",
-      "unreadable": "No price or stock information found on this page."
+      "unreadable": "No price or stock information found on this page.",
+      "rate_limited": "The website limits requests from your address (HTTP 429, too many requests). Wait a few minutes and try again, add fewer items or choose a longer interval."
     },
     "abort": {
       "already_configured": "This page is already being watched."

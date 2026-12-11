@@ -73,7 +73,9 @@ async def holen(hass: HomeAssistant, url: str) -> Abruf:
                     ziel = urljoin(ziel, r.headers["Location"])
                     continue
                 if r.status in (401, 403, 429, 503):
-                    return Abruf(BLOCKIERT, status=r.status, meldung=f"HTTP {r.status}")
+                    wartezeit = r.headers.get("Retry-After", "")
+                    zusatz = f", Wartezeit laut Webseite: {wartezeit}" if wartezeit else ""
+                    return Abruf(BLOCKIERT, status=r.status, meldung=f"HTTP {r.status}{zusatz}")
                 if r.status >= 400:
                     return Abruf(FEHLER, status=r.status, meldung=f"HTTP {r.status}")
                 teile = []

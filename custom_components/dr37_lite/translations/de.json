@@ -28,7 +28,8 @@
       "forbidden": "Diese Adresse ist nicht öffentlich erreichbar.",
       "blocked": "Die Webseite blockiert automatische Abrufe oder zeigt eine Bot-Prüfung. Den genauen Grund (z. B. HTTP-Code) findest du unter Einstellungen, System, Protokolle.",
       "fetch_failed": "Die Seite konnte nicht abgerufen werden.",
-      "unreadable": "Auf dieser Seite wurden weder Preis noch Lagerstand gefunden."
+      "unreadable": "Auf dieser Seite wurden weder Preis noch Lagerstand gefunden.",
+      "rate_limited": "Die Webseite begrenzt Abrufe von deiner Adresse (HTTP 429, zu viele Anfragen). Warte einige Minuten und versuche es erneut, lege weniger Artikel an oder wähle einen größeren Abstand."
     },
     "abort": {
       "already_configured": "Diese Seite wird bereits beobachtet."
