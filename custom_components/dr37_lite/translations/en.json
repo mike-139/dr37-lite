@@ -66,6 +66,9 @@
           "forbidden": "Address not allowed",
           "new": "Not checked yet"
         }
+      },
+      "interval": {
+        "name": "Check interval"
       }
     },
     "binary_sensor": {

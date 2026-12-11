@@ -1,6 +1,6 @@
 # Sicherheit von DR-37 Lite
 
-Stand: 0.1.4. Diese Seite beschreibt, was geprueft wurde und was nicht. Sie ist keine Zertifizierung und kein
+Stand: 0.1.5. Diese Seite beschreibt, was geprueft wurde und was nicht. Sie ist keine Zertifizierung und kein
 Konformitaetsnachweis. Das BSI zertifiziert Produkte nur in eigenen Verfahren, DR-37 Lite durchlaeuft keines.
 
 ## 1. Schwachstellen in Abhaengigkeiten (CVE)

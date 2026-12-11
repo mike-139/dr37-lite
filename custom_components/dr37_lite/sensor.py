@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
-from homeassistant.const import EntityCategory
+from homeassistant.const import EntityCategory, UnitOfTime
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
@@ -14,7 +14,7 @@ from .entity import Dr37LiteEntity
 async def async_setup_entry(hass: HomeAssistant, entry: Dr37LiteConfigEntry,
                             async_add_entities: AddConfigEntryEntitiesCallback) -> None:
     c = entry.runtime_data
-    async_add_entities([PriceSensor(c), LowestSensor(c), StatusSensor(c)])
+    async_add_entities([PriceSensor(c), LowestSensor(c), StatusSensor(c), IntervalSensor(c)])
 
 
 class _PriceBase(Dr37LiteEntity, SensorEntity):
@@ -70,3 +70,18 @@ class StatusSensor(Dr37LiteEntity, SensorEntity):
     def extra_state_attributes(self):
         d = self.coordinator.data
         return {"detail": d.detail, "checked": d.checked_at}
+
+
+class IntervalSensor(Dr37LiteEntity, SensorEntity):
+    """Zeigt den eingestellten Pruefabstand (aenderbar ueber Konfigurieren)."""
+
+    _attr_device_class = SensorDeviceClass.DURATION
+    _attr_native_unit_of_measurement = UnitOfTime.MINUTES
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, coordinator) -> None:
+        super().__init__(coordinator, "interval")
+
+    @property
+    def native_value(self):
+        return int(self.coordinator.update_interval.total_seconds() // 60)

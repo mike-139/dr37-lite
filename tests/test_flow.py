@@ -56,6 +56,7 @@ async def test_flow_erfolg(hass):
     assert hass.states.get("sensor.dr37_lite_grafikkarte_x_lowest_price").state == "299.0"
     assert hass.states.get("sensor.dr37_lite_grafikkarte_x_source").state == "ok"
     assert hass.states.get("button.dr37_lite_grafikkarte_x_check_now") is not None
+    assert hass.states.get("sensor.dr37_lite_grafikkarte_x_check_interval").state == "60"
 
 
 async def test_flow_fehler(hass, _kein_netz):

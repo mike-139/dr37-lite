@@ -66,6 +66,9 @@
           "forbidden": "Adresse nicht erlaubt",
           "new": "Noch nicht geprüft"
         }
+      },
+      "interval": {
+        "name": "Prüfabstand"
       }
     },
     "binary_sensor": {
