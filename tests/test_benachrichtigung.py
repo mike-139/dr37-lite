@@ -34,3 +34,8 @@ async def test_senden_ruft_dienst_auf(hass):
 
 async def test_fehlender_dienst_wirft_nicht(hass):
     await b.senden(hass, "gibt_es_nicht", EVENT_PRICE_DROP, D)
+
+
+def test_aeltere_einzelwerte_werden_zur_liste():
+    from custom_components.dr37_lite.config_flow import _als_liste
+    assert _als_liste("a") == ["a"] and _als_liste(["a", "b"]) == ["a", "b"] and _als_liste(None) == []

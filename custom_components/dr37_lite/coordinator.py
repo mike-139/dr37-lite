@@ -101,10 +101,13 @@ class Dr37LiteCoordinator(DataUpdateCoordinator[ItemData]):
         return self.config_entry.data[CONF_NAME]
 
     @property
-    def notify_service(self) -> Optional[str]:
+    def notify_services(self) -> list[str]:
+        """Gewaehlte Benachrichtigungsdienste (aeltere Eintraege speichern einen einzelnen Namen)."""
         o, d = self.config_entry.options, self.config_entry.data
         v = o[CONF_NOTIFY] if CONF_NOTIFY in o else d.get(CONF_NOTIFY)
-        return v or None
+        if not v:
+            return []
+        return [v] if isinstance(v, str) else [x for x in v if x]
 
     @property
     def limit(self) -> Optional[float]:
@@ -166,8 +169,8 @@ class Dr37LiteCoordinator(DataUpdateCoordinator[ItemData]):
                     "available": neu.available, "currency": neu.currency, "limit": self.limit,
                 }
                 self.hass.bus.async_fire(EVENT, daten)
-                if self.notify_service:
-                    await benachrichtigung.senden(self.hass, self.notify_service, art, daten)
+                for dienst in self.notify_services:
+                    await benachrichtigung.senden(self.hass, dienst, art, daten)
         if neu.status != alt.status and neu.status != STATUS_OK:
             _LOGGER.warning("%s: %s %s", self.item_name, neu.status, neu.detail)
         self.data = neu

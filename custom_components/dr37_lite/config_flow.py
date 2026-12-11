@@ -31,12 +31,19 @@ _INTERVAL = selector.NumberSelector(selector.NumberSelectorConfig(
     mode=selector.NumberSelectorMode.BOX))
 
 
+def _als_liste(wert):
+    if not wert:
+        return []
+    return [wert] if isinstance(wert, str) else list(wert)
+
+
 def _notify_auswahl(hass, aktuell=None):
     namen = benachrichtigung.dienste(hass)
-    if aktuell and aktuell not in namen:
-        namen = sorted(namen + [aktuell])
+    for a in _als_liste(aktuell):
+        if a not in namen:
+            namen.append(a)
     return selector.SelectSelector(selector.SelectSelectorConfig(
-        options=namen, mode=selector.SelectSelectorMode.DROPDOWN, custom_value=False))
+        options=sorted(namen), multiple=True, mode=selector.SelectSelectorMode.DROPDOWN, custom_value=False))
 
 
 _LIMIT = selector.NumberSelector(selector.NumberSelectorConfig(
@@ -95,7 +102,7 @@ class Dr37LiteConfigFlow(ConfigFlow, domain=DOMAIN):
                             CONF_NAME: name,
                             CONF_INTERVAL: int(user_input.get(CONF_INTERVAL) or DEFAULT_INTERVAL),
                             CONF_LIMIT: float(limit) if limit else None,
-                            CONF_NOTIFY: user_input.get(CONF_NOTIFY) or None,
+                            CONF_NOTIFY: _als_liste(user_input.get(CONF_NOTIFY)),
                         }
                         self._preview = m
                         return await self.async_step_confirm()
@@ -129,13 +136,13 @@ class Dr37LiteOptionsFlow(OptionsFlow):
             return self.async_create_entry(data={
                 CONF_INTERVAL: int(user_input[CONF_INTERVAL]),
                 CONF_LIMIT: float(limit) if limit else None,
-                CONF_NOTIFY: user_input.get(CONF_NOTIFY) or None,
+                CONF_NOTIFY: _als_liste(user_input.get(CONF_NOTIFY)),
             })
         interval = e.options.get(CONF_INTERVAL, e.data.get(CONF_INTERVAL, DEFAULT_INTERVAL))
         limit = e.options.get(CONF_LIMIT, e.data.get(CONF_LIMIT))
         key = vol.Optional(CONF_LIMIT, description={"suggested_value": limit})
         aktuell = e.options[CONF_NOTIFY] if CONF_NOTIFY in e.options else e.data.get(CONF_NOTIFY)
-        notify_key = vol.Optional(CONF_NOTIFY, description={"suggested_value": aktuell})
+        notify_key = vol.Optional(CONF_NOTIFY, description={"suggested_value": _als_liste(aktuell)})
         return self.async_show_form(step_id="init", data_schema=vol.Schema({
             vol.Required(CONF_INTERVAL, default=interval): _INTERVAL,
             key: _LIMIT,

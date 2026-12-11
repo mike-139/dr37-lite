@@ -49,7 +49,7 @@ beobachten.
   * `below_limit` – die Preisgrenze wurde erreicht oder unterschritten (und der Artikel ist nicht ausverkauft).
 * **Benachrichtigung ohne Automation:** Beim Einrichten oder unter *Konfigurieren*
   wählst du bei „Benachrichtigen über“ einen vorhandenen Benachrichtigungsdienst
-  (zum Beispiel dein Handy, `mobile_app_…`). Bei Preissenkung, Preisgrenze, wieder
+  (zum Beispiel dein Handy, `mobile_app_…`); mehrere sind möglich, etwa dein Handy und das deiner Frau. Bei Preissenkung, Preisgrenze, wieder
   verfügbar und ausverkauft sendet die Integration dann selbst eine Nachricht mit
   Titel, Preisen und Adresse. Leer lassen, wenn du nur Ereignisse oder eigene
   Automationen nutzen willst.
