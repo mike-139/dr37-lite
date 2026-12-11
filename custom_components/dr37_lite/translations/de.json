@@ -18,7 +18,7 @@
       },
       "confirm": {
         "title": "Gefunden",
-        "description": "{name}\n\nPreis: {price}\nVerfügbar: {available}\n\nMit „Absenden“ beginnt die Beobachtung."
+        "description": "{name}\n\nPreis: {price}\nVerfügbar: {available}\n\nMit „OK“ beginnt die Beobachtung."
       }
     },
     "error": {
