@@ -33,6 +33,22 @@ eine Prüfung (CAPTCHA, „Zugriff verweigert“), meldet die Integration „Blo
 und ändert nichts. Dann lässt sich diese Seite mit DR-37 Lite nicht
 beobachten.
 
+**Keine Umgehung von Schutzmaßnahmen.** Weder Proxys noch wechselnde Adressen,
+kein Lösen von CAPTCHAs, keine Anmeldung und keine Konten. Lehnt eine Webseite
+einen Abruf ab (zum Beispiel HTTP 403 oder 429), pausiert die Integration für
+diese Webseite, statt es anders zu versuchen. Abrufe an dieselbe Webseite laufen
+nacheinander mit mindestens 10 Sekunden Abstand. Der Abruf nutzt das Kennzeichen
+eines üblichen Browsers (User-Agent), damit Seiten so ausgeliefert werden, wie
+ein Besucher sie sieht; mehr Tarnung gibt es nicht.
+
+**Keine Verbindung zu den beobachteten Webseiten.** DR-37 Lite ist ein
+unabhängiges Projekt. Namen und Marken gehören ihren Inhabern; es gibt keine
+Zusammenarbeit und keine Billigung durch eine Webseite oder einen Shop.
+
+**Für die private Nutzung gedacht, kein Rechtsrat.** Dieser Text ersetzt keine
+rechtliche Prüfung. Ob ein Abruf bei einer Webseite erlaubt ist, hängt von deren
+Bedingungen und vom geltenden Recht ab, und das entscheidest du.
+
 ## Was sie kann
 
 * Eine Adresse eintragen: Name, Prüfabstand und optional eine Preisgrenze. Beim
