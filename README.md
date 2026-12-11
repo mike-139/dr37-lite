@@ -23,8 +23,10 @@ Sperren oder Beschränkungen beim Abruf von Webseiten.
 
 **Nutzungsbedingungen der Webseiten sind deine Sache.** Viele Webseiten
 schränken automatisierte Abrufe ein oder verbieten sie. Prüfe das für jede
-Seite, die du einträgst, und wähle vernünftige Abstände (mindestens 15
-Minuten). Beim Anlegen musst du bestätigen, dass du dafür verantwortlich bist.
+Seite, die du einträgst, und wähle vernünftige Abstände (der kleinste
+Wert ist 5 Minuten, Standard 60). Kurze Abstände und viele Artikel erhöhen das
+Risiko, dass eine Webseite den Zugriff sperrt; zeigt der Status „Blockiert“,
+wähle einen größeren Abstand. Beim Anlegen musst du bestätigen, dass du dafür verantwortlich bist.
 
 **Bot-Prüfungen werden nie umgangen.** Zeigt eine Seite statt des Produkts
 eine Prüfung (CAPTCHA, „Zugriff verweigert“), meldet die Integration „Blockiert“
