@@ -8,6 +8,7 @@ CONF_INTERVAL = "interval"      # Minuten
 CONF_LIMIT = "price_limit"
 CONF_AGB = "agb_ok"
 CONF_NOTIFY = "notify_service"
+CONF_PERCENT = "price_drop_percent"
 
 DEFAULT_INTERVAL = 60
 MIN_INTERVAL = 5

@@ -10,13 +10,14 @@ from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResu
 from homeassistant.core import callback
 from homeassistant.helpers import selector
 
-from . import benachrichtigung, fetch, netzschutz, parser
+from . import benachrichtigung, drossel, fetch, netzschutz, parser
 from .const import (
     CONF_AGB,
     CONF_INTERVAL,
     CONF_LIMIT,
     CONF_NAME,
     CONF_NOTIFY,
+    CONF_PERCENT,
     CONF_URL,
     DEFAULT_INTERVAL,
     DOMAIN,
@@ -50,6 +51,10 @@ _LIMIT = selector.NumberSelector(selector.NumberSelectorConfig(
     min=0, max=1000000, step=0.01, mode=selector.NumberSelectorMode.BOX))
 
 
+_PERCENT = selector.NumberSelector(selector.NumberSelectorConfig(
+    min=1, max=99, step=1, unit_of_measurement="%", mode=selector.NumberSelectorMode.BOX))
+
+
 def _normal(url: str) -> str:
     return url.strip().rstrip("/").lower()
 
@@ -80,8 +85,10 @@ class Dr37LiteConfigFlow(ConfigFlow, domain=DOMAIN):
             if not errors:
                 await self.async_set_unique_id(_normal(url), raise_on_progress=False)
                 self._abort_if_unique_id_configured()
-                abruf = await fetch.holen(self.hass, url)
-                if abruf.art == fetch.GESPERRT:
+                abruf, _pause = await drossel.fuer(self.hass).abrufen(url, lambda: fetch.holen(self.hass, url))
+                if abruf is None:
+                    errors["base"] = "rate_limited"
+                elif abruf.art == fetch.GESPERRT:
                     errors["base"] = "forbidden"
                 elif abruf.art == fetch.BLOCKIERT:
                     errors["base"] = "rate_limited" if abruf.status == 429 else "blocked"
@@ -102,6 +109,7 @@ class Dr37LiteConfigFlow(ConfigFlow, domain=DOMAIN):
                             CONF_NAME: name,
                             CONF_INTERVAL: int(user_input.get(CONF_INTERVAL) or DEFAULT_INTERVAL),
                             CONF_LIMIT: float(limit) if limit else None,
+                            CONF_PERCENT: float(user_input[CONF_PERCENT]) if user_input.get(CONF_PERCENT) else None,
                             CONF_NOTIFY: _als_liste(user_input.get(CONF_NOTIFY)),
                         }
                         self._preview = m
@@ -111,6 +119,7 @@ class Dr37LiteConfigFlow(ConfigFlow, domain=DOMAIN):
             vol.Optional(CONF_NAME, default=user_input.get(CONF_NAME, "")): str,
             vol.Required(CONF_INTERVAL, default=user_input.get(CONF_INTERVAL, DEFAULT_INTERVAL)): _INTERVAL,
             vol.Optional(CONF_LIMIT): _LIMIT,
+            vol.Optional(CONF_PERCENT): _PERCENT,
             vol.Optional(CONF_NOTIFY): _notify_auswahl(self.hass),
             vol.Required(CONF_AGB, default=False): bool,
         })
@@ -136,15 +145,19 @@ class Dr37LiteOptionsFlow(OptionsFlow):
             return self.async_create_entry(data={
                 CONF_INTERVAL: int(user_input[CONF_INTERVAL]),
                 CONF_LIMIT: float(limit) if limit else None,
+                CONF_PERCENT: float(user_input[CONF_PERCENT]) if user_input.get(CONF_PERCENT) else None,
                 CONF_NOTIFY: _als_liste(user_input.get(CONF_NOTIFY)),
             })
         interval = e.options.get(CONF_INTERVAL, e.data.get(CONF_INTERVAL, DEFAULT_INTERVAL))
         limit = e.options.get(CONF_LIMIT, e.data.get(CONF_LIMIT))
         key = vol.Optional(CONF_LIMIT, description={"suggested_value": limit})
+        prozent = e.options[CONF_PERCENT] if CONF_PERCENT in e.options else e.data.get(CONF_PERCENT)
+        pkey = vol.Optional(CONF_PERCENT, description={"suggested_value": prozent})
         aktuell = e.options[CONF_NOTIFY] if CONF_NOTIFY in e.options else e.data.get(CONF_NOTIFY)
         notify_key = vol.Optional(CONF_NOTIFY, description={"suggested_value": _als_liste(aktuell)})
         return self.async_show_form(step_id="init", data_schema=vol.Schema({
             vol.Required(CONF_INTERVAL, default=interval): _INTERVAL,
             key: _LIMIT,
+            pkey: _PERCENT,
             notify_key: _notify_auswahl(self.hass, aktuell),
         }))

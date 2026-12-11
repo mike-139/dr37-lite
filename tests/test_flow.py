@@ -66,8 +66,10 @@ async def test_flow_fehler(hass, _kein_netz):
     assert r["errors"]["agb_ok"] == "terms_required"
     for art, fehler in ((fetch.BLOCKIERT, "blocked"), (fetch.GESPERRT, "forbidden"), (fetch.FEHLER, "fetch_failed")):
         _kein_netz["abruf"] = fetch.Abruf(art, status=403, meldung="x")
+        hass.data.get(DOMAIN, {}).get("drossel") and hass.data[DOMAIN]["drossel"]._pause_bis.clear()
         r = await _start(hass)
         assert r.get("errors", {}).get("base") == fehler, (art, r)
+    hass.data[DOMAIN]["drossel"]._pause_bis.clear()
     _kein_netz["abruf"] = fetch.Abruf(fetch.OK, html="<html>leer</html>", status=200)
     assert (await _start(hass))["errors"]["base"] == "unreadable"
     _kein_netz["abruf"] = fetch.Abruf(fetch.OK, html="<html>bitte CAPTCHA</html>", status=200)
@@ -121,3 +123,31 @@ async def test_ereignis_auf_dem_bus(hass, _kein_netz):
     await hass.async_block_till_done()
     assert [x["type"] for x in ereignisse] == ["price_drop", "below_limit"]
     assert ereignisse[0]["name"] == "Drei" and ereignisse[0]["price"] == 240.0
+
+
+async def test_pause_nach_ablehnung_gilt_auch_beim_einrichten(hass, _kein_netz):
+    _kein_netz["abruf"] = fetch.Abruf(fetch.BLOCKIERT, status=429, meldung="HTTP 429", wartezeit=60)
+    r = await _start(hass)
+    assert r["errors"]["base"] == "rate_limited"
+    _kein_netz["abruf"] = fetch.Abruf(fetch.OK, html=SEITE, status=200)
+    r = await _start(hass)
+    assert r["errors"]["base"] == "rate_limited"          # Pause laeuft noch, kein neuer Abruf
+
+
+async def test_dienst_alle_pruefen(hass, _kein_netz):
+    for nr in (1, 2):
+        e = MockConfigEntry(domain=DOMAIN, title=f"T{nr}", unique_id=f"u{nr}",
+                            data={"url": f"https://shop{nr}.example.org/p", "name": f"A{nr}", "interval": 60})
+        e.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(hass.config_entries.async_entries(DOMAIN)[0].entry_id)
+    await hass.async_block_till_done()
+    assert hass.services.has_service(DOMAIN, "check_all")
+    zaehler = []
+    echt = _kein_netz["abruf"]
+
+    async def _holen(_h, _u):
+        zaehler.append(1)
+        return echt
+    with patch("custom_components.dr37_lite.coordinator.fetch.holen", _holen):
+        await hass.services.async_call(DOMAIN, "check_all", blocking=True)
+    assert len(hass.config_entries.async_loaded_entries(DOMAIN)) == 2 and len(zaehler) == 2

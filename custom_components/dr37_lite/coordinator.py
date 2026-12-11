@@ -13,12 +13,13 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
-from . import benachrichtigung, fetch, parser
+from . import benachrichtigung, drossel, fetch, parser
 from .const import (
     CONF_INTERVAL,
     CONF_LIMIT,
     CONF_NAME,
     CONF_NOTIFY,
+    CONF_PERCENT,
     CONF_URL,
     DEFAULT_CURRENCY,
     DEFAULT_INTERVAL,
@@ -50,6 +51,7 @@ class ItemData:
     title: Optional[str] = None
     lowest: Optional[float] = None
     lowest_at: Optional[str] = None
+    start_price: Optional[float] = None   # Preis bei Beobachtungsbeginn (erste lesbare Messung)
     status: str = STATUS_NEW
     detail: str = ""
     checked_at: Optional[str] = None
@@ -110,9 +112,28 @@ class Dr37LiteCoordinator(DataUpdateCoordinator[ItemData]):
         return [v] if isinstance(v, str) else [x for x in v if x]
 
     @property
-    def limit(self) -> Optional[float]:
+    def target_price(self) -> Optional[float]:
         v = self.config_entry.options.get(CONF_LIMIT, self.config_entry.data.get(CONF_LIMIT))
         return float(v) if v not in (None, "", 0) else None
+
+    @property
+    def percent(self) -> Optional[float]:
+        o, d = self.config_entry.options, self.config_entry.data
+        v = o[CONF_PERCENT] if CONF_PERCENT in o else d.get(CONF_PERCENT)
+        return float(v) if v not in (None, "", 0) else None
+
+    def grenze(self, start_price: Optional[float]) -> Optional[float]:
+        """Wirksame Preisgrenze: Zielpreis oder Prozent unter dem Startpreis, es gilt die hoehere (zuerst erreichte)."""
+        kandidaten = []
+        if self.target_price is not None:
+            kandidaten.append(self.target_price)
+        if self.percent is not None and start_price is not None:
+            kandidaten.append(round(start_price * (1 - self.percent / 100), 2))
+        return max(kandidaten) if kandidaten else None
+
+    @property
+    def limit(self) -> Optional[float]:
+        return self.grenze(self.data.start_price)
 
     async def async_load(self) -> None:
         """Letzten Zustand laden, damit ein Neustart keine falschen Ereignisse ausloest."""
@@ -130,12 +151,16 @@ class Dr37LiteCoordinator(DataUpdateCoordinator[ItemData]):
             await self.async_load()
         alt = self.data
         jetzt = dt_util.utcnow().isoformat(timespec="seconds")
-        abruf = await fetch.holen(self.hass, self.url)
+        abruf, pause = await drossel.fuer(self.hass).abrufen(
+            self.url, lambda: fetch.holen(self.hass, self.url))
 
         neu = ItemData(**alt.__dict__)
         neu.checked_at = jetzt
 
-        if abruf.art == fetch.GESPERRT:
+        if abruf is None:
+            neu.status = STATUS_BLOCKED
+            neu.detail = f"Pause nach Ablehnung, noch {max(1, round(pause / 60))} Min"
+        elif abruf.art == fetch.GESPERRT:
             neu.status, neu.detail = STATUS_FORBIDDEN, abruf.meldung
         elif abruf.art == fetch.BLOCKIERT:
             neu.status, neu.detail = STATUS_BLOCKED, abruf.meldung
@@ -158,15 +183,18 @@ class Dr37LiteCoordinator(DataUpdateCoordinator[ItemData]):
                     neu.currency = m.waehrung
                 if m.titel:
                     neu.title = m.titel
+                if neu.start_price is None and neu.price is not None:
+                    neu.start_price = neu.price
                 if neu.price is not None and (neu.lowest is None or neu.price < neu.lowest):
                     neu.lowest, neu.lowest_at = neu.price, jetzt
 
         if neu.status == STATUS_OK:
-            for art in bewerte(alt, neu, self.limit):
+            for art in bewerte(alt, neu, self.grenze(neu.start_price)):
                 daten = {
                     "type": art, "entry_id": self.config_entry.entry_id, "name": self.item_name,
                     "url": self.url, "price": neu.price, "previous_price": alt.price,
-                    "available": neu.available, "currency": neu.currency, "limit": self.limit,
+                    "available": neu.available, "currency": neu.currency, "limit": self.grenze(neu.start_price),
+                    "start_price": neu.start_price,
                 }
                 self.hass.bus.async_fire(EVENT, daten)
                 for dienst in self.notify_services:

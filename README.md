@@ -53,6 +53,19 @@ beobachten.
   verfügbar und ausverkauft sendet die Integration dann selbst eine Nachricht mit
   Titel, Preisen und Adresse. Leer lassen, wenn du nur Ereignisse oder eigene
   Automationen nutzen willst.
+* **Preisgrenze als Zielpreis oder Prozent:** Du kannst einen Zielpreis eintragen,
+  einen Prozentwert unter dem Preis bei Beobachtungsbeginn (der Preis, den du beim
+  Anlegen siehst) oder beides. Es gilt, was zuerst erreicht wird. Das Ereignis
+  `below_limit` kommt nur beim Unterschreiten und erst wieder, nachdem der Preis
+  die Grenze zwischendurch überschritten hat.
+* **Rücksicht auf Webseiten:** Abrufe an dieselbe Webseite laufen nacheinander mit
+  mindestens 10 Sekunden Abstand, auch bei vielen Artikeln. Lehnt eine Webseite
+  einen Abruf ab (zum Beispiel HTTP 429), ruft die Integration diese Webseite für
+  die Dauer der Pause nicht mehr ab (Angabe der Webseite, sonst 30 Minuten). Der
+  Status zeigt dann „Blockiert“ mit der restlichen Pause.
+* **Alle jetzt prüfen:** Die Aktion `dr37_lite.check_all` ruft alle Artikel sofort
+  ab. Du kannst sie als Knopf im Dashboard (Tippen-Aktion) oder in einem Skript
+  nutzen. Die Pause nach einer Ablehnung bleibt dabei bestehen.
 * Die erste Messung und Zeiten, in denen die Seite nicht lesbar war, lösen nie ein Ereignis aus.
 
 ## Was sie nicht kann

@@ -47,6 +47,7 @@ class Abruf:
     html: Optional[str] = None
     status: int = 0
     meldung: str = ""
+    wartezeit: int = 0     # Sekunden laut Retry-After der Seite, sonst 0
 
 
 def ist_bot_seite(html: str) -> bool:
@@ -75,7 +76,8 @@ async def holen(hass: HomeAssistant, url: str) -> Abruf:
                 if r.status in (401, 403, 429, 503):
                     wartezeit = r.headers.get("Retry-After", "")
                     zusatz = f", Wartezeit laut Webseite: {wartezeit}" if wartezeit else ""
-                    return Abruf(BLOCKIERT, status=r.status, meldung=f"HTTP {r.status}{zusatz}")
+                    sek = int(wartezeit) if wartezeit.strip().isdigit() else 0
+                    return Abruf(BLOCKIERT, status=r.status, meldung=f"HTTP {r.status}{zusatz}", wartezeit=sek)
                 if r.status >= 400:
                     return Abruf(FEHLER, status=r.status, meldung=f"HTTP {r.status}")
                 teile = []

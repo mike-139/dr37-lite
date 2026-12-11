@@ -1,7 +1,7 @@
 """Ereignislogik und Abruflauf mit Attrappen, ohne laufendes Home Assistant."""
 import types
 
-from custom_components.dr37_lite import coordinator as co
+from custom_components.dr37_lite import drossel, coordinator as co
 from custom_components.dr37_lite import fetch
 from custom_components.dr37_lite.const import (
     EVENT_BACK_IN_STOCK, EVENT_BELOW_LIMIT, EVENT_OUT_OF_STOCK, EVENT_PRICE_DROP,
@@ -98,6 +98,7 @@ async def test_fehlerzustaende_aendern_nichts_und_loesen_nichts_aus():
     n = len(bus.events)
     d = await lauf(c, abruf=fetch.Abruf(fetch.BLOCKIERT, status=403, meldung="HTTP 403"))
     assert d.status == STATUS_BLOCKED and d.price == 50.0
+    drossel._STANDARD._pause_bis.clear()      # Pause nach Ablehnung hier nicht Gegenstand
     d = await lauf(c, abruf=fetch.Abruf(fetch.FEHLER, meldung="ClientError"))
     assert d.status == STATUS_ERROR and d.price == 50.0
     d = await lauf(c, abruf=fetch.Abruf(fetch.GESPERRT, meldung="x"))
@@ -109,3 +110,55 @@ async def test_fehlerzustaende_aendern_nichts_und_loesen_nichts_aus():
     assert len(bus.events) == n
     d = await lauf(c, SEITE.format(p="50.00", a="InStock"))
     assert d.status == STATUS_OK and len(bus.events) == n   # kein Ereignis nur wegen der Pause
+
+
+async def test_pause_nach_ablehnung_ruft_nicht_erneut_ab():
+    c, bus = baue()
+    await lauf(c, SEITE.format(p="50.00", a="InStock"))
+    d = await lauf(c, abruf=fetch.Abruf(fetch.BLOCKIERT, status=429, meldung="HTTP 429", wartezeit=60))
+    assert d.status == STATUS_BLOCKED
+    aufrufe = []
+
+    async def holen(_h, _u):
+        aufrufe.append(1)
+        return fetch.Abruf(fetch.OK, html=SEITE.format(p="40.00", a="InStock"), status=200)
+    echt = fetch.holen
+    fetch.holen = holen
+    try:
+        d = await c._async_update_data()
+    finally:
+        fetch.holen = echt
+    assert aufrufe == [] and d.status == STATUS_BLOCKED and "Pause" in d.detail and d.price == 50.0
+
+
+async def test_start_preis_und_prozentgrenze():
+    c, bus = baue(limit=None)
+    c.config_entry.options["price_drop_percent"] = 10.0
+    await lauf(c, SEITE.format(p="200.00", a="InStock"))
+    assert c.data.start_price == 200.0 and c.limit == 180.0
+    await lauf(c, SEITE.format(p="190.00", a="InStock"))
+    assert [e[1]["type"] for e in bus.events] == [EVENT_PRICE_DROP]
+    await lauf(c, SEITE.format(p="179.00", a="InStock"))
+    assert [e[1]["type"] for e in bus.events][-2:] == [EVENT_PRICE_DROP, EVENT_BELOW_LIMIT]
+    assert bus.events[-1][1]["limit"] == 180.0 and bus.events[-1][1]["start_price"] == 200.0
+    await lauf(c, SEITE.format(p="170.00", a="InStock"))     # bleibt darunter: keine Wiederholung
+    assert [e[1]["type"] for e in bus.events].count(EVENT_BELOW_LIMIT) == 1
+
+
+async def test_zielpreis_oder_prozent_es_gilt_die_hoehere_grenze():
+    c, _ = baue(limit=150.0)
+    c.config_entry.options["price_drop_percent"] = 10.0
+    await lauf(c, SEITE.format(p="200.00", a="InStock"))
+    assert c.limit == 180.0           # 10 % unter 200 liegt ueber dem Zielpreis 150
+    c2, _ = baue(limit=190.0)
+    c2.config_entry.options["price_drop_percent"] = 10.0
+    await lauf(c2, SEITE.format(p="200.00", a="InStock"))
+    assert c2.limit == 190.0
+
+
+async def test_wieder_verfuegbar_loest_ereignis_aus():
+    c, bus = baue()
+    await lauf(c, SEITE.format(p="299.00", a="OutOfStock"))
+    assert bus.events == []
+    await lauf(c, SEITE.format(p="299.00", a="InStock"))
+    assert [e[1]["type"] for e in bus.events] == [EVENT_BACK_IN_STOCK]

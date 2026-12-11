@@ -38,7 +38,8 @@ class PriceSensor(_PriceBase):
     def extra_state_attributes(self):
         d = self.coordinator.data
         return {"title": d.title, "url": self.coordinator.url,
-                "limit": self.coordinator.limit, "last_ok": d.last_ok_at}
+                "limit": self.coordinator.limit, "start_price": d.start_price,
+                "last_ok": d.last_ok_at}
 
 
 class LowestSensor(_PriceBase):
