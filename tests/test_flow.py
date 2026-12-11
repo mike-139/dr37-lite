@@ -151,3 +151,34 @@ async def test_dienst_alle_pruefen(hass, _kein_netz):
     with patch("custom_components.dr37_lite.coordinator.fetch.holen", _holen):
         await hass.services.async_call(DOMAIN, "check_all", blocking=True)
     assert len(hass.config_entries.async_loaded_entries(DOMAIN)) == 2 and len(zaehler) == 2
+
+
+async def test_testmeldung_und_letzte_pruefung(hass, _kein_netz):
+    aufrufe = []
+
+    async def dienst(call):
+        aufrufe.append(dict(call.data))
+    hass.services.async_register("notify", "mobile_app_test", dienst)
+    e = MockConfigEntry(domain=DOMAIN, title="T", unique_id="u9",
+                        data={"url": "https://shop.example.org/p/9", "name": "Neun", "interval": 60,
+                              "notify_service": ["mobile_app_test"]})
+    e.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(e.entry_id)
+    await hass.async_block_till_done()
+    zustand = hass.states.get("sensor.dr37_lite_neun_last_check") or hass.states.get("sensor.dr37_lite_neun_letzte_prufung")
+    assert zustand is not None and zustand.state not in ("unknown", "unavailable")
+    await hass.services.async_call(DOMAIN, "test_notification", blocking=True)
+    assert len(aufrufe) == 1 and "TEST Neun" in aufrufe[0]["title"] and "https://shop.example.org/p/9" in aufrufe[0]["message"]
+    assert aufrufe[0]["data"]["url"] == "https://shop.example.org/p/9"
+
+
+async def test_testmeldung_ohne_dienst_meldet_fehler(hass, _kein_netz):
+    import pytest
+    from homeassistant.exceptions import ServiceValidationError
+    e = MockConfigEntry(domain=DOMAIN, title="T", unique_id="u10",
+                        data={"url": "https://shop.example.org/p/10", "name": "Zehn", "interval": 60})
+    e.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(e.entry_id)
+    await hass.async_block_till_done()
+    with pytest.raises(ServiceValidationError):
+        await hass.services.async_call(DOMAIN, "test_notification", blocking=True)

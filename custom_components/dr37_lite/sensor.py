@@ -4,6 +4,7 @@ from __future__ import annotations
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
 from homeassistant.const import EntityCategory, UnitOfTime
 from homeassistant.core import HomeAssistant
+from homeassistant.util import dt as dt_util
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import Dr37LiteConfigEntry
@@ -14,7 +15,7 @@ from .entity import Dr37LiteEntity
 async def async_setup_entry(hass: HomeAssistant, entry: Dr37LiteConfigEntry,
                             async_add_entities: AddConfigEntryEntitiesCallback) -> None:
     c = entry.runtime_data
-    async_add_entities([PriceSensor(c), LowestSensor(c), StatusSensor(c), IntervalSensor(c)])
+    async_add_entities([PriceSensor(c), LowestSensor(c), StatusSensor(c), IntervalSensor(c), LastCheckSensor(c)])
 
 
 class _PriceBase(Dr37LiteEntity, SensorEntity):
@@ -86,3 +87,18 @@ class IntervalSensor(Dr37LiteEntity, SensorEntity):
     @property
     def native_value(self):
         return int(self.coordinator.update_interval.total_seconds() // 60)
+
+
+class LastCheckSensor(Dr37LiteEntity, SensorEntity):
+    """Zeitpunkt der letzten Pruefung, auch wenn sich der Preis nicht aendert."""
+
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, coordinator) -> None:
+        super().__init__(coordinator, "last_check")
+
+    @property
+    def native_value(self):
+        wert = self.coordinator.data.checked_at
+        return dt_util.parse_datetime(wert) if wert else None

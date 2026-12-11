@@ -78,6 +78,9 @@
       },
       "interval": {
         "name": "Check interval"
+      },
+      "last_check": {
+        "name": "Last check"
       }
     },
     "binary_sensor": {
@@ -95,6 +98,10 @@
     "check_all": {
       "name": "Check all now",
       "description": "Checks all watched pages right away. Requests to the same website run one after another and a pause after a refusal stays in effect."
+    },
+    "test_notification": {
+      "name": "Send test notification",
+      "description": "Sends an example message through the notification services chosen for each item. Tapping it opens the item page."
     }
   }
 }

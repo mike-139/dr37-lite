@@ -6,9 +6,11 @@ import asyncio
 import homeassistant.helpers.config_validation as cv
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.typing import ConfigType
 
-from .const import DOMAIN
+from . import benachrichtigung
+from .const import DOMAIN, EVENT_PRICE_DROP
 from .coordinator import Dr37LiteCoordinator
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
@@ -23,7 +25,27 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         coordinators = [e.runtime_data for e in hass.config_entries.async_loaded_entries(DOMAIN)]
         await asyncio.gather(*(c.async_refresh() for c in coordinators))
 
+    async def _testmeldung(_call: ServiceCall) -> None:
+        """Beispielmeldung ueber die gewaehlten Dienste, mit echter Artikeladresse."""
+        gesendet = 0
+        for e in hass.config_entries.async_loaded_entries(DOMAIN):
+            c = e.runtime_data
+            preis = c.data.price
+            daten = {
+                "name": f"TEST {c.item_name}", "url": c.url, "price": preis,
+                "previous_price": round(preis * 1.1, 2) if preis is not None else None,
+                "currency": c.data.currency, "limit": c.grenze(c.data.start_price),
+            }
+            for dienst in c.notify_services:
+                await benachrichtigung.senden(hass, dienst, EVENT_PRICE_DROP, daten)
+                gesendet += 1
+        if not gesendet:
+            raise ServiceValidationError(
+                "Kein Benachrichtigungsdienst gewählt. Beim Artikel unter Konfigurieren "
+                "bei „Benachrichtigen über“ einen Dienst auswählen.")
+
     hass.services.async_register(DOMAIN, "check_all", _alle_pruefen)
+    hass.services.async_register(DOMAIN, "test_notification", _testmeldung)
     return True
 
 

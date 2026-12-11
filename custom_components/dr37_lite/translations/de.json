@@ -78,6 +78,9 @@
       },
       "interval": {
         "name": "Prüfabstand"
+      },
+      "last_check": {
+        "name": "Letzte Prüfung"
       }
     },
     "binary_sensor": {
@@ -95,6 +98,10 @@
     "check_all": {
       "name": "Alle jetzt prüfen",
       "description": "Ruft alle beobachteten Seiten sofort ab. Abrufe an dieselbe Seite laufen nacheinander und eine Pause nach Ablehnung bleibt bestehen."
+    },
+    "test_notification": {
+      "name": "Testmeldung senden",
+      "description": "Sendet eine Beispielmeldung über die beim Artikel gewählten Benachrichtigungsdienste. Tippen auf die Meldung öffnet die Artikelseite."
     }
   }
 }

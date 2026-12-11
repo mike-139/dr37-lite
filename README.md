@@ -67,6 +67,12 @@ beobachten.
 * **Alle jetzt prüfen:** Die Aktion `dr37_lite.check_all` ruft alle Artikel sofort
   ab. Du kannst sie als Knopf im Dashboard (Tippen-Aktion) oder in einem Skript
   nutzen. Die Pause nach einer Ablehnung bleibt dabei bestehen.
+* **Testmeldung:** Die Aktion `dr37_lite.test_notification` sendet eine Beispielmeldung
+  über die beim Artikel gewählten Benachrichtigungsdienste. Tippen auf die Meldung
+  öffnet die Artikelseite. So lässt sich der ganze Weg prüfen, ohne auf eine
+  Preisänderung zu warten.
+* **Letzte Prüfung:** Der Diagnose-Sensor „Letzte Prüfung“ zeigt, wann zuletzt abgerufen
+  wurde, auch wenn sich der Preis nicht geändert hat.
 * Die erste Messung und Zeiten, in denen die Seite nicht lesbar war, lösen nie ein Ereignis aus.
 
 ## Was sie nicht kann
