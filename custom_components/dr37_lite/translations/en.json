@@ -26,7 +26,7 @@
       "invalid_url": "The address must start with https:// and point to a public website.",
       "terms_required": "Please confirm this to continue.",
       "forbidden": "This address is not publicly reachable.",
-      "blocked": "The website blocks automated access (bot check). It cannot be watched.",
+      "blocked": "The website blocks automated requests or shows a bot check. The exact reason (e.g. HTTP code) is in Settings, System, Logs.",
       "fetch_failed": "The page could not be fetched.",
       "unreadable": "No price or stock information found on this page."
     },

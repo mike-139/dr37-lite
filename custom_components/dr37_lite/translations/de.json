@@ -26,7 +26,7 @@
       "invalid_url": "Die Adresse muss mit https:// beginnen und auf eine öffentliche Webseite zeigen.",
       "terms_required": "Bitte bestätige das, um fortzufahren.",
       "forbidden": "Diese Adresse ist nicht öffentlich erreichbar.",
-      "blocked": "Die Webseite blockiert automatische Abrufe (Bot-Prüfung). Sie lässt sich nicht beobachten.",
+      "blocked": "Die Webseite blockiert automatische Abrufe oder zeigt eine Bot-Prüfung. Den genauen Grund (z. B. HTTP-Code) findest du unter Einstellungen, System, Protokolle.",
       "fetch_failed": "Die Seite konnte nicht abgerufen werden.",
       "unreadable": "Auf dieser Seite wurden weder Preis noch Lagerstand gefunden."
     },

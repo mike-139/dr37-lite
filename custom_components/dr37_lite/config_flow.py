@@ -1,6 +1,8 @@
 """Einrichtung: Adresse eintragen, Probeabruf zeigen, bestaetigen."""
 from __future__ import annotations
 
+import logging
+
 from typing import Any
 
 import voluptuous as vol
@@ -20,6 +22,8 @@ from .const import (
     MAX_INTERVAL,
     MIN_INTERVAL,
 )
+
+_LOGGER = logging.getLogger(__name__)
 
 _INTERVAL = selector.NumberSelector(selector.NumberSelectorConfig(
     min=MIN_INTERVAL, max=MAX_INTERVAL, step=5, unit_of_measurement="min",
@@ -63,12 +67,15 @@ class Dr37LiteConfigFlow(ConfigFlow, domain=DOMAIN):
                     errors["base"] = "forbidden"
                 elif abruf.art == fetch.BLOCKIERT:
                     errors["base"] = "blocked"
+                    _LOGGER.warning("Abruf abgelehnt: %s", abruf.meldung)
                 elif abruf.art != fetch.OK:
                     errors["base"] = "fetch_failed"
+                    _LOGGER.warning("Abruf fehlgeschlagen: %s", abruf.meldung)
                 else:
                     m = await self.hass.async_add_executor_job(parser.messen, abruf.html or "")
                     if not m.vollstaendig:
                         errors["base"] = "blocked" if fetch.ist_bot_seite(abruf.html or "") else "unreadable"
+                        _LOGGER.warning("Seite nicht lesbar: %s", errors["base"])
                     else:
                         name = (user_input.get(CONF_NAME) or "").strip() or (m.titel or url)[:80]
                         limit = user_input.get(CONF_LIMIT)
