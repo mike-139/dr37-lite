@@ -1,0 +1,54 @@
+# Sicherheit von DR-37 Lite
+
+Stand: 0.1.0. Diese Seite beschreibt, was geprueft wurde und was nicht. Sie ist keine Zertifizierung und kein
+Konformitaetsnachweis. Das BSI zertifiziert Produkte nur in eigenen Verfahren, DR-37 Lite durchlaeuft keines.
+
+## 1. Schwachstellen in Abhaengigkeiten (CVE)
+
+- Ausgeliefert wird nur eine Abhaengigkeit: `beautifulsoup4` (mit `soupsieve`). Alles andere stellt Home Assistant.
+- `requirements.txt` enthaelt diese Pakete mit Hashes. Die CI prueft sie bei jedem Push und woechentlich mit
+  `pip-audit`. Ein Fund laesst den Lauf fehlschlagen.
+- `requirements-test.txt` ist nur die Testumgebung (Home Assistant und seine Pakete). Sie wird mit geprueft, ein
+  Fund dort ist ein Hinweis, kein Fehler: Die Pakete werden nicht ausgeliefert, laufen aber bei dir in Home Assistant
+  in der Version, die Home Assistant mitbringt. Halte Home Assistant aktuell.
+- Dependabot meldet Updates fuer pip und GitHub Actions woechentlich.
+
+## 2. Kryptografie (BSI TR-02102-2, TLS)
+
+Die TR-02102-2 (Ausgabe 2026-01) bevorzugt TLS 1.3 und laesst TLS 1.2 nur befristet zu. Umsetzung:
+
+| Punkt | Umsetzung | Pruefung |
+|---|---|---|
+| Nur verschluesselt | Nur `https://`, auch bei Weiterleitungen (jede wird neu geprueft) | `tests/test_netzschutz.py` |
+| Mindestversion | TLS 1.2, TLS 1.3 wird angeboten und bevorzugt | `tests/test_tls.py` |
+| Zertifikat | Zertifikat und Rechnername werden immer geprueft, kein Abschalten im Code | `tests/test_tls.py` |
+| Cipher-Suites | Standardliste von Home Assistant, nicht von DR-37 Lite veraendert | nicht eigens geprueft |
+
+Grenzen: Die Cipher-Suites bestimmt Home Assistant mit der Python-/OpenSSL-Version deines Systems. Ob jede
+ausgehandelte Suite die TR-02102-2 erfuellt, haengt davon und vom Server der Gegenseite ab. Das ist hier nicht
+nachgewiesen. Eine Vorgabe fuer Post-Quanten-Verfahren setzt Lite nicht selbst um.
+
+## 3. Checkliste zur sicheren Softwareentwicklung (Themen des Bausteins CON.8)
+
+Die offizielle Anforderungsliste von CON.8 konnte ich nicht abrufen. Die Punkte unten sind deshalb eine eigene
+Checkliste zu den ueblichen Themen des Bausteins, ohne Anforderungsnummern. Eine Erfuellung des Bausteins wird
+damit nicht behauptet.
+
+| Thema | Stand |
+|---|---|
+| Versionskontrolle mit nachvollziehbarer Historie | Ja (Git, GitHub) |
+| Automatisierte Tests bei jedem Push | Ja (Tests, hassfest, HACS-Pruefung) |
+| Abhaengigkeiten festgelegt und geprueft | Ja (Hashes, pip-audit, Dependabot) |
+| Eingaben pruefen | Ja (Adresse formal, Namensaufloesung, nur oeffentliche Ziele) |
+| Schutz vor Zugriffen auf das eigene Netz (SSRF) | Ja (private, lokale und Link-Local-Ziele gesperrt, auch nach Weiterleitung) |
+| Begrenzung von Groesse, Zeit, Weiterleitungen | Ja (5 MB, 30 s, 5 Weiterleitungen) |
+| Keine Zugangsdaten gespeichert | Ja (Lite meldet sich nirgends an) |
+| Fehlerbehandlung ohne Datenabfluss | Ja (Meldungen enthalten keine Seiteninhalte) |
+| Pruefung durch eine zweite Person | Nein (Einzelentwickler) |
+| Bedrohungsanalyse | Nur dieser Abschnitt, keine formale Analyse |
+| Statische Code-Analyse (SAST) | Nein |
+| Signierte Releases | Nein |
+
+## Meldung von Schwachstellen
+
+Siehe `SECURITY.md`.

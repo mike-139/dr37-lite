@@ -85,8 +85,9 @@ automation:
 ## Sicherheit
 
 Es werden nur öffentliche `https://`-Adressen abgerufen (auch Weiterleitungen
-werden einzeln geprüft); Adressen im Heimnetz sind gesperrt. Siehe
-[SECURITY.md](SECURITY.md).
+werden einzeln geprüft); Adressen im Heimnetz sind gesperrt. Was geprüft
+wurde (Abhängigkeiten, TLS, Checkliste) und was nicht, steht in
+[docs/sicherheit.md](docs/sicherheit.md), Meldewege in [SECURITY.md](SECURITY.md).
 
 ## Spenden
 

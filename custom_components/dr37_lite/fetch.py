@@ -16,6 +16,7 @@ from urllib.parse import urljoin
 import aiohttp
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.util import ssl as ha_ssl
 
 from . import netzschutz
 
@@ -52,6 +53,11 @@ def ist_bot_seite(html: str) -> bool:
     return bool(BOT_SEITE.search((html or "")[:20000]))
 
 
+def tls_kontext():
+    """TLS-Kontext des Abrufs: mindestens TLS 1.2, Zertifikat und Rechnername werden geprueft."""
+    return ha_ssl.get_default_context()
+
+
 async def holen(hass: HomeAssistant, url: str) -> Abruf:
     sitzung = async_get_clientsession(hass)
     ziel = url
@@ -61,7 +67,7 @@ async def holen(hass: HomeAssistant, url: str) -> Abruf:
                 await hass.async_add_executor_job(netzschutz.ziel_pruefen, ziel)
             except netzschutz.ZielGesperrt as e:
                 return Abruf(GESPERRT, meldung=str(e))
-            async with sitzung.get(ziel, headers=KOPFZEILEN, allow_redirects=False,
+            async with sitzung.get(ziel, headers=KOPFZEILEN, allow_redirects=False, ssl=tls_kontext(),
                                    timeout=aiohttp.ClientTimeout(total=ZEITLIMIT)) as r:
                 if r.status in (301, 302, 303, 307, 308) and r.headers.get("Location"):
                     ziel = urljoin(ziel, r.headers["Location"])
