@@ -1,0 +1,53 @@
+name: Release
+
+# Wird von Hand gestartet (Actions, Run workflow). Legt Tag und Release fuer die
+# gewaehlte Version an, wenn Manifest, Aenderungsdatei und Pruefreihen stimmen.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version ohne v, zum Beispiel 0.2.5"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Release anlegen
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Eingabe und Stand pruefen
+        env:
+          VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Version muss wie 0.2.5 aussehen"; exit 1; }
+          manifest=$(python3 -c "import json;print(json.load(open('custom_components/dr37_lite/manifest.json'))['version'])")
+          [ "$manifest" = "$VERSION" ] || { echo "manifest.json hat Version $manifest, nicht $VERSION"; exit 1; }
+          if gh api "repos/$REPO/git/ref/tags/v$VERSION" >/dev/null 2>&1; then echo "Tag v$VERSION gibt es schon"; exit 1; fi
+          awk -v v="$VERSION" '$0 ~ "^## "v"$" {f=1; next} /^## / {f=0} f' CHANGELOG.md | sed '/./,$!d' > notes.md
+          [ -s notes.md ] || { echo "CHANGELOG.md hat keinen Abschnitt '## $VERSION'"; exit 1; }
+          for name in Tests Validate; do
+            ok=$(gh api "repos/$REPO/actions/runs?head_sha=$SHA&per_page=50" \
+              --jq "[.workflow_runs[] | select(.name==\"$name\" and .conclusion==\"success\")] | length")
+            [ "$ok" -ge 1 ] || { echo "$name ist fuer $SHA nicht erfolgreich durchgelaufen"; exit 1; }
+          done
+
+      - name: Release anlegen
+        env:
+          VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          gh release create "v$VERSION" --repo "$REPO" --target "$SHA" \
+            --title "DR-37 Lite $VERSION" --notes-file notes.md --latest
