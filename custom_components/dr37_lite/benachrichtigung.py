@@ -62,8 +62,12 @@ def text(art: str, d: dict[str, Any], de: bool) -> tuple[str, str]:
 async def senden(hass: HomeAssistant, dienst: str, art: str, daten: dict[str, Any]) -> None:
     de = str(hass.config.language or "").lower().startswith("de")
     titel, nachricht = text(art, daten, de)
+    daten_aufruf: dict[str, Any] = {"title": titel, "message": nachricht}
+    url = daten.get("url")
+    if url and dienst.startswith("mobile_app_"):
+        # Companion-App: Tippen oeffnet die Artikelseite (iOS: url, Android: clickAction)
+        daten_aufruf["data"] = {"url": url, "clickAction": url}
     try:
-        await hass.services.async_call(
-            "notify", dienst, {"title": titel, "message": nachricht}, blocking=True)
+        await hass.services.async_call("notify", dienst, daten_aufruf, blocking=True)
     except Exception as err:  # Dienst weg oder fehlerhaft: Beobachtung laeuft weiter
         _LOGGER.warning("Benachrichtigung ueber notify.%s fehlgeschlagen: %s", dienst, type(err).__name__)

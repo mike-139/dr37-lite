@@ -39,3 +39,18 @@ async def test_fehlender_dienst_wirft_nicht(hass):
 def test_aeltere_einzelwerte_werden_zur_liste():
     from custom_components.dr37_lite.config_flow import _als_liste
     assert _als_liste("a") == ["a"] and _als_liste(["a", "b"]) == ["a", "b"] and _als_liste(None) == []
+
+
+async def test_handy_meldung_oeffnet_artikelseite(hass):
+    aufrufe = {}
+
+    def dienst(name):
+        async def f(call):
+            aufrufe[name] = dict(call.data)
+        return f
+    hass.services.async_register("notify", "mobile_app_handy", dienst("handy"))
+    hass.services.async_register("notify", "persistent_notification", dienst("pn"))
+    await b.senden(hass, "mobile_app_handy", EVENT_BACK_IN_STOCK, D)
+    await b.senden(hass, "persistent_notification", EVENT_BACK_IN_STOCK, D)
+    assert aufrufe["handy"]["data"] == {"url": D["url"], "clickAction": D["url"]}
+    assert "data" not in aufrufe["pn"]            # andere Dienste bekommen kein data-Feld

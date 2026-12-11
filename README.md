@@ -51,7 +51,8 @@ beobachten.
   wählst du bei „Benachrichtigen über“ einen vorhandenen Benachrichtigungsdienst
   (zum Beispiel dein Handy, `mobile_app_…`); mehrere sind möglich, etwa dein Handy und das deiner Frau. Bei Preissenkung, Preisgrenze, wieder
   verfügbar und ausverkauft sendet die Integration dann selbst eine Nachricht mit
-  Titel, Preisen und Adresse. Leer lassen, wenn du nur Ereignisse oder eigene
+  Titel, Preisen und Adresse. Bei Diensten der Home-Assistant-App (`mobile_app_…`) öffnet
+  das Tippen auf die Meldung direkt die Artikelseite. Leer lassen, wenn du nur Ereignisse oder eigene
   Automationen nutzen willst.
 * **Preisgrenze als Zielpreis oder Prozent:** Du kannst einen Zielpreis eintragen,
   einen Prozentwert unter dem Preis bei Beobachtungsbeginn (der Preis, den du beim
