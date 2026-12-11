@@ -1,0 +1,115 @@
+"""Einrichtungsdialog und Entitaeten im Home-Assistant-Testsystem."""
+from unittest.mock import patch
+
+import pytest
+from homeassistant.config_entries import SOURCE_USER
+from homeassistant.core import callback
+from homeassistant.data_entry_flow import FlowResultType
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from custom_components.dr37_lite import fetch
+from custom_components.dr37_lite.const import DOMAIN
+
+SEITE = ('<html><head><title>Grafikkarte X</title><script type="application/ld+json">{"@type":"Product",'
+         '"offers":{"price":"299.00","priceCurrency":"EUR","availability":"https://schema.org/InStock"}}'
+         '</script></head></html>')
+
+
+@pytest.fixture(autouse=True)
+def _aktivieren(enable_custom_integrations):
+    yield
+
+
+@pytest.fixture(autouse=True)
+def _kein_netz():
+    """Kein Netz und kein DNS: Abruf und Adresspruefung ersetzen."""
+    holen = {"abruf": fetch.Abruf(fetch.OK, html=SEITE, status=200)}
+
+    async def _holen(_hass, _url):
+        return holen["abruf"]
+    with patch("custom_components.dr37_lite.fetch.holen", _holen), \
+         patch("custom_components.dr37_lite.config_flow.fetch.holen", _holen), \
+         patch("custom_components.dr37_lite.coordinator.fetch.holen", _holen):
+        yield holen
+
+
+async def _start(hass, **eingabe):
+    r = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    assert r["type"] is FlowResultType.FORM and r["step_id"] == "user"
+    daten = {"url": "https://shop.example.org/p/1", "interval": 60, "agb_ok": True}
+    daten.update(eingabe)
+    return await hass.config_entries.flow.async_configure(r["flow_id"], daten)
+
+
+async def test_flow_erfolg(hass):
+    r = await _start(hass, price_limit=250)
+    assert r["type"] is FlowResultType.FORM and r["step_id"] == "confirm"
+    assert "299.00" in r["description_placeholders"]["price"]
+    assert r["description_placeholders"]["name"] == "Grafikkarte X"
+    r = await hass.config_entries.flow.async_configure(r["flow_id"], {})
+    assert r["type"] is FlowResultType.CREATE_ENTRY
+    assert r["data"]["price_limit"] == 250.0 and r["data"]["interval"] == 60
+    await hass.async_block_till_done()
+    st = hass.states.get("sensor.grafikkarte_x_price")
+    assert st is not None and st.state == "299.0"
+    assert hass.states.get("binary_sensor.grafikkarte_x_available").state == "on"
+    assert hass.states.get("sensor.grafikkarte_x_lowest_price").state == "299.0"
+    assert hass.states.get("sensor.grafikkarte_x_source").state == "ok"
+    assert hass.states.get("button.grafikkarte_x_check_now") is not None
+
+
+async def test_flow_fehler(hass, _kein_netz):
+    r = await _start(hass, url="http://shop.example.org/")
+    assert r["errors"]["url"] == "invalid_url"
+    r = await _start(hass, agb_ok=False)
+    assert r["errors"]["agb_ok"] == "terms_required"
+    for art, fehler in ((fetch.BLOCKIERT, "blocked"), (fetch.GESPERRT, "forbidden"), (fetch.FEHLER, "fetch_failed")):
+        _kein_netz["abruf"] = fetch.Abruf(art, status=403, meldung="x")
+        r = await _start(hass)
+        assert r.get("errors", {}).get("base") == fehler, (art, r)
+    _kein_netz["abruf"] = fetch.Abruf(fetch.OK, html="<html>leer</html>", status=200)
+    assert (await _start(hass))["errors"]["base"] == "unreadable"
+    _kein_netz["abruf"] = fetch.Abruf(fetch.OK, html="<html>bitte CAPTCHA</html>", status=200)
+    assert (await _start(hass))["errors"]["base"] == "blocked"
+
+
+async def test_flow_doppelt(hass):
+    r = await _start(hass)
+    await hass.config_entries.flow.async_configure(r["flow_id"], {})
+    r = await _start(hass, url="https://shop.example.org/p/1/")
+    assert r["type"] is FlowResultType.ABORT and r["reason"] == "already_configured"
+
+
+async def test_optionen_und_entfernen(hass):
+    e = MockConfigEntry(domain=DOMAIN, title="T", unique_id="u",
+                        data={"url": "https://shop.example.org/p/2", "name": "Zwei", "interval": 60, "price_limit": None})
+    e.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(e.entry_id)
+    await hass.async_block_till_done()
+    assert e.runtime_data.limit is None
+    r = await hass.config_entries.options.async_init(e.entry_id)
+    assert r["type"] is FlowResultType.FORM
+    r = await hass.config_entries.options.async_configure(r["flow_id"], {"interval": 30, "price_limit": 100})
+    assert r["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert e.runtime_data.limit == 100.0
+    assert e.runtime_data.update_interval.total_seconds() == 1800
+    assert await hass.config_entries.async_remove(e.entry_id)
+
+
+async def test_ereignis_auf_dem_bus(hass, _kein_netz):
+    e = MockConfigEntry(domain=DOMAIN, title="T", unique_id="u3",
+                        data={"url": "https://shop.example.org/p/3", "name": "Drei", "interval": 60, "price_limit": 250.0})
+    e.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(e.entry_id)
+    await hass.async_block_till_done()
+    ereignisse = []
+    @callback
+    def _merken(ev):
+        ereignisse.append(ev.data)
+    hass.bus.async_listen("dr37_lite_event", _merken)
+    _kein_netz["abruf"] = fetch.Abruf(fetch.OK, html=SEITE.replace("299.00", "240.00"), status=200)
+    await e.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    assert [x["type"] for x in ereignisse] == ["price_drop", "below_limit"]
+    assert ereignisse[0]["name"] == "Drei" and ereignisse[0]["price"] == 240.0

@@ -1,0 +1,119 @@
+"""Einrichtung: Adresse eintragen, Probeabruf zeigen, bestaetigen."""
+from __future__ import annotations
+
+from typing import Any
+
+import voluptuous as vol
+from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlow
+from homeassistant.core import callback
+from homeassistant.helpers import selector
+
+from . import fetch, netzschutz, parser
+from .const import (
+    CONF_AGB,
+    CONF_INTERVAL,
+    CONF_LIMIT,
+    CONF_NAME,
+    CONF_URL,
+    DEFAULT_INTERVAL,
+    DOMAIN,
+    MAX_INTERVAL,
+    MIN_INTERVAL,
+)
+
+_INTERVAL = selector.NumberSelector(selector.NumberSelectorConfig(
+    min=MIN_INTERVAL, max=MAX_INTERVAL, step=5, unit_of_measurement="min",
+    mode=selector.NumberSelectorMode.BOX))
+_LIMIT = selector.NumberSelector(selector.NumberSelectorConfig(
+    min=0, max=1000000, step=0.01, mode=selector.NumberSelectorMode.BOX))
+
+
+def _normal(url: str) -> str:
+    return url.strip().rstrip("/").lower()
+
+
+class Dr37LiteConfigFlow(ConfigFlow, domain=DOMAIN):
+    VERSION = 1
+
+    def __init__(self) -> None:
+        self._data: dict[str, Any] = {}
+        self._preview: parser.Messung | None = None
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:
+        return Dr37LiteOptionsFlow()
+
+    async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        errors: dict[str, str] = {}
+        user_input = user_input or {}
+        if user_input:
+            url = (user_input.get(CONF_URL) or "").strip()
+            try:
+                netzschutz.adresse_formal_pruefen(url)
+            except ValueError:
+                errors[CONF_URL] = "invalid_url"
+            if not user_input.get(CONF_AGB):
+                errors[CONF_AGB] = "terms_required"
+            if not errors:
+                await self.async_set_unique_id(_normal(url), raise_on_progress=False)
+                self._abort_if_unique_id_configured()
+                abruf = await fetch.holen(self.hass, url)
+                if abruf.art == fetch.GESPERRT:
+                    errors["base"] = "forbidden"
+                elif abruf.art == fetch.BLOCKIERT:
+                    errors["base"] = "blocked"
+                elif abruf.art != fetch.OK:
+                    errors["base"] = "fetch_failed"
+                else:
+                    m = await self.hass.async_add_executor_job(parser.messen, abruf.html or "")
+                    if not m.vollstaendig:
+                        errors["base"] = "blocked" if fetch.ist_bot_seite(abruf.html or "") else "unreadable"
+                    else:
+                        name = (user_input.get(CONF_NAME) or "").strip() or (m.titel or url)[:80]
+                        limit = user_input.get(CONF_LIMIT)
+                        self._data = {
+                            CONF_URL: url,
+                            CONF_NAME: name,
+                            CONF_INTERVAL: int(user_input.get(CONF_INTERVAL) or DEFAULT_INTERVAL),
+                            CONF_LIMIT: float(limit) if limit else None,
+                        }
+                        self._preview = m
+                        return await self.async_step_confirm()
+        schema = vol.Schema({
+            vol.Required(CONF_URL, default=user_input.get(CONF_URL, "")): str,
+            vol.Optional(CONF_NAME, default=user_input.get(CONF_NAME, "")): str,
+            vol.Required(CONF_INTERVAL, default=user_input.get(CONF_INTERVAL, DEFAULT_INTERVAL)): _INTERVAL,
+            vol.Optional(CONF_LIMIT): _LIMIT,
+            vol.Required(CONF_AGB, default=False): bool,
+        })
+        return self.async_show_form(step_id="user", data_schema=schema, errors=errors)
+
+    async def async_step_confirm(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        if user_input is not None:
+            return self.async_create_entry(title=self._data[CONF_NAME], data=self._data)
+        m = self._preview
+        preis = "-" if m is None or m.preis is None else f"{m.preis:.2f} {m.waehrung or 'EUR'}"
+        verf = "?" if m is None or m.verfuegbar is None else ("ja" if m.verfuegbar else "nein")
+        return self.async_show_form(
+            step_id="confirm",
+            description_placeholders={"name": self._data[CONF_NAME], "price": preis, "available": verf},
+        )
+
+
+class Dr37LiteOptionsFlow(OptionsFlow):
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        e = self.config_entry
+        if user_input is not None:
+            limit = user_input.get(CONF_LIMIT)
+            return self.async_create_entry(data={
+                CONF_INTERVAL: int(user_input[CONF_INTERVAL]),
+                CONF_LIMIT: float(limit) if limit else None,
+            })
+        interval = e.options.get(CONF_INTERVAL, e.data.get(CONF_INTERVAL, DEFAULT_INTERVAL))
+        limit = e.options.get(CONF_LIMIT, e.data.get(CONF_LIMIT))
+        key = vol.Optional(CONF_LIMIT, description={"suggested_value": limit})
+        return self.async_show_form(step_id="init", data_schema=vol.Schema({
+            vol.Required(CONF_INTERVAL, default=interval): _INTERVAL,
+            key: _LIMIT,
+        }))

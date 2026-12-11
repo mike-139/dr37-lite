@@ -1,0 +1,12 @@
+{
+  "domain": "dr37_lite",
+  "name": "DR-37 Lite",
+  "codeowners": ["@mike-139"],
+  "config_flow": true,
+  "documentation": "https://github.com/mike-139/dr37-lite",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/mike-139/dr37-lite/issues",
+  "requirements": ["beautifulsoup4>=4.12.0"],
+  "version": "0.1.0"
+}

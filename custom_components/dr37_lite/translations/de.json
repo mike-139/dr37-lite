@@ -1,0 +1,78 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Produktseite beobachten",
+        "description": "Adresse einer Produktseite eintragen. Die Seite wird einmal abgerufen, um zu prüfen, ob Preis und Verfügbarkeit lesbar sind.",
+        "data": {
+          "url": "Adresse der Produktseite (https://...)",
+          "name": "Name (optional)",
+          "interval": "Prüfen alle (Minuten)",
+          "price_limit": "Preisgrenze (optional)",
+          "agb_ok": "Ich bin dafür verantwortlich, die Bedingungen der Webseite einzuhalten"
+        },
+        "data_description": {
+          "price_limit": "Ein Ereignis „Preisgrenze unterschritten“ gibt es, wenn der Preis diesen Wert erreicht oder darunter liegt und der Artikel nicht ausverkauft ist.",
+          "agb_ok": "Viele Webseiten schränken automatisierte Abrufe ein. Wähle vernünftige Intervalle. Bot-Prüfungen werden nie umgangen."
+        }
+      },
+      "confirm": {
+        "title": "Gefunden",
+        "description": "{name}\n\nPreis: {price}\nVerfügbar: {available}\n\nMit „Absenden“ beginnt die Beobachtung."
+      }
+    },
+    "error": {
+      "invalid_url": "Die Adresse muss mit https:// beginnen und auf eine öffentliche Webseite zeigen.",
+      "terms_required": "Bitte bestätige das, um fortzufahren.",
+      "forbidden": "Diese Adresse ist nicht öffentlich erreichbar.",
+      "blocked": "Die Webseite blockiert automatische Abrufe (Bot-Prüfung). Sie lässt sich nicht beobachten.",
+      "fetch_failed": "Die Seite konnte nicht abgerufen werden.",
+      "unreadable": "Auf dieser Seite wurden weder Preis noch Lagerstand gefunden."
+    },
+    "abort": {
+      "already_configured": "Diese Seite wird bereits beobachtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Einstellungen",
+        "data": {
+          "interval": "Prüfen alle (Minuten)",
+          "price_limit": "Preisgrenze (optional)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "price": {
+        "name": "Preis"
+      },
+      "lowest": {
+        "name": "Tiefstpreis"
+      },
+      "status": {
+        "name": "Quelle",
+        "state": {
+          "ok": "In Ordnung",
+          "blocked": "Blockiert (Bot-Prüfung)",
+          "unreadable": "Nicht lesbar",
+          "error": "Abruf fehlgeschlagen",
+          "forbidden": "Adresse nicht erlaubt",
+          "new": "Noch nicht geprüft"
+        }
+      }
+    },
+    "binary_sensor": {
+      "available": {
+        "name": "Verfügbar"
+      }
+    },
+    "button": {
+      "check_now": {
+        "name": "Jetzt prüfen"
+      }
+    }
+  }
+}

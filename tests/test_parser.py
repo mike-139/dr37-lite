@@ -1,0 +1,63 @@
+"""Preis und Verfuegbarkeit aus Testseiten lesen."""
+from decimal import Decimal
+from pathlib import Path
+
+from custom_components.dr37_lite import parser, systeme
+
+SEITEN = Path(__file__).parent / "seiten"
+
+
+def messen(datei):
+    return parser.messen((SEITEN / datei).read_text(encoding="utf-8"))
+
+
+def test_json_ld_vorbestellung():
+    m = messen("vorbestellung.html")
+    assert m.preis == Decimal("220.99") and m.verfuegbar is False and m.vollstaendig
+
+
+def test_json_ld_lieferbar():
+    m = messen("lieferbar.html")
+    assert m.preis == Decimal("66.99") and m.verfuegbar is True
+
+
+def test_microdata():
+    assert messen("microdata-lieferbar.html").verfuegbar is True
+    m = messen("microdata-ausverkauft.html")
+    assert m.preis == Decimal("12.50") and m.verfuegbar is False
+
+
+def test_mehrere_angebote_nimmt_euro():
+    assert messen("mehrere-angebote.html").preis is not None
+
+
+def test_leere_seite_ist_unvollstaendig():
+    m = messen("leer.html")
+    assert m.preis is None and m.verfuegbar is None and m.vollstaendig is False
+
+
+def test_marktplatz_ohne_schema_ueber_system():
+    html = (SEITEN / "marktplatz-lieferbar.html").read_text(encoding="utf-8")
+    assert systeme.erkennen(html) == "001"
+    m = parser.messen(html)
+    assert m.preis is not None and m.verfuegbar is True and m.vollstaendig
+
+
+def test_marktplatz_ausverkauft():
+    m = messen("marktplatz-ausverkauft.html")
+    assert m.verfuegbar is False
+
+
+def test_preis_lesen():
+    assert parser.preis_lesen("1.299,99 €") == Decimal("1299.99")
+    assert parser.preis_lesen("EUR 1,299.00") == Decimal("1299.00")
+    assert parser.preis_lesen("220.99") == Decimal("220.99")
+    assert parser.preis_lesen("kostenlos") is None
+
+
+def test_waehrung_und_titel():
+    html = ('<html><head><title>Test Produkt</title><script type="application/ld+json">'
+            '{"@type":"Product","offers":{"price":"9.5","priceCurrency":"chf",'
+            '"availability":"https://schema.org/InStock"}}</script></head></html>')
+    m = parser.messen(html)
+    assert m.waehrung == "CHF" and m.titel == "Test Produkt" and m.preis == Decimal("9.5")

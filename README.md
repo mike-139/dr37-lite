@@ -1,0 +1,97 @@
+<p align="center"><img src="docs/logo.png" width="200" alt="DR-37 Lite"></p>
+
+# DR-37 Lite
+
+Preis und Verfügbarkeit einer Produktseite in **Home Assistant** beobachten –
+ohne zusätzlichen Server, ohne Browser und **ohne automatisches Kaufen**.
+Adresse eintragen, fertig: Die Integration erkennt Preis und Lagerstand selbst
+und meldet Änderungen als Sensoren und Ereignisse, auf die du mit
+Automationen reagierst.
+
+Die große Schwester [DR-37](https://github.com/mike-139/dr37) ist ein eigener
+Dienst mit Weboberfläche, Browser-Abruf und Kaufautomatik. DR-37 Lite ist die
+schlanke Variante direkt in Home Assistant.
+
+## Bitte vorher lesen
+
+**Du benutzt DR-37 Lite auf eigene Verantwortung.**
+
+**Keine Haftung, keine Garantie.** Weder für die Funktion noch für Fehler und
+deren Folgen, insbesondere nicht für falsch erkannte Preise oder
+Verfügbarkeiten, verpasste oder doppelte Meldungen und Nachteile durch
+Sperren oder Beschränkungen beim Abruf von Webseiten.
+
+**Nutzungsbedingungen der Webseiten sind deine Sache.** Viele Webseiten
+schränken automatisierte Abrufe ein oder verbieten sie. Prüfe das für jede
+Seite, die du einträgst, und wähle vernünftige Abstände (mindestens 15
+Minuten). Beim Anlegen musst du bestätigen, dass du dafür verantwortlich bist.
+
+**Bot-Prüfungen werden nie umgangen.** Zeigt eine Seite statt des Produkts
+eine Prüfung (CAPTCHA, „Zugriff verweigert“), meldet die Integration „Blockiert“
+und ändert nichts. Dann lässt sich diese Seite mit DR-37 Lite nicht
+beobachten.
+
+## Was sie kann
+
+* Eine Adresse eintragen: Name, Prüfabstand und optional eine Preisgrenze. Beim
+  Einrichten wird die Seite einmal abgerufen und du siehst, was gefunden wurde.
+* Pro Artikel ein Gerät mit
+  * **Preis** (Währung aus der Seite),
+  * **Tiefstpreis** seit Beobachtungsbeginn,
+  * **Verfügbar** (an/aus),
+  * **Quelle** (In Ordnung, Blockiert, Nicht lesbar, Abruf fehlgeschlagen, …),
+  * Knopf **Jetzt prüfen**.
+* Ereignisse `dr37_lite_event` mit `type`:
+  * `price_drop` – der Preis ist gesunken,
+  * `back_in_stock` / `out_of_stock` – Verfügbarkeit hat gewechselt,
+  * `below_limit` – die Preisgrenze wurde erreicht oder unterschritten (und der Artikel ist nicht ausverkauft).
+* Die erste Messung und Zeiten, in denen die Seite nicht lesbar war, lösen nie ein Ereignis aus.
+
+## Was sie nicht kann
+
+* **Kein Kaufen, kein Warenkorb, keine Anmeldung in Shops.**
+* **Kein Browser.** Es zählt, was die Seite beim einfachen Abruf im HTML
+  mitliefert (schema.org-Daten als JSON-LD oder Microdata, Meta-Angaben und die
+  Aufbauten einiger verbreiteter Shopsysteme). Seiten, die Preise erst per
+  JavaScript nachladen, oder Seiten mit Bot-Prüfung bleiben „nicht lesbar“
+  bzw. „blockiert“. Dafür ist DR-37 mit Browser-Abruf gedacht.
+
+## Installation
+
+Über [HACS](https://hacs.xyz): *Benutzerdefinierte Repositories* →
+`https://github.com/mike-139/dr37-lite`, Kategorie *Integration*. Herunterladen,
+Home Assistant neu starten, dann *Einstellungen → Geräte & Dienste →
+Integration hinzufügen → DR-37 Lite*.
+
+Benötigt Home Assistant 2026.9.0 oder neuer.
+
+## Beispiel: Benachrichtigung bei erreichter Preisgrenze
+
+```yaml
+automation:
+  - alias: Preisgrenze erreicht
+    triggers:
+      - trigger: event
+        event_type: dr37_lite_event
+        event_data:
+          type: below_limit
+    actions:
+      - action: notify.notify
+        data:
+          title: "{{ trigger.event.data.name }}"
+          message: "Jetzt {{ trigger.event.data.price }} {{ trigger.event.data.currency }}"
+```
+
+## Sicherheit
+
+Es werden nur öffentliche `https://`-Adressen abgerufen (auch Weiterleitungen
+werden einzeln geprüft); Adressen im Heimnetz sind gesperrt. Siehe
+[SECURITY.md](SECURITY.md).
+
+## Spenden
+
+DR-37 Lite ist kostenlos. Wenn es dir nützt: <https://buymeacoffee.com/mike139>
+
+## Lizenz
+
+[GNU AGPL v3 oder neuer](LICENSE).

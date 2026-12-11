@@ -1,0 +1,78 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Watch a product page",
+        "description": "Enter the address of a product page. The page is fetched once to check that price and availability can be read.",
+        "data": {
+          "url": "Product page address (https://...)",
+          "name": "Name (optional)",
+          "interval": "Check every (minutes)",
+          "price_limit": "Price limit (optional)",
+          "agb_ok": "I am responsible for complying with the terms of the website"
+        },
+        "data_description": {
+          "price_limit": "A \"below limit\" event is fired when the price falls to this value or lower and the item is not sold out.",
+          "agb_ok": "Many websites restrict automated access. Use sensible intervals. Bot checks are never bypassed."
+        }
+      },
+      "confirm": {
+        "title": "Found",
+        "description": "{name}\n\nPrice: {price}\nAvailable: {available}\n\nSubmit to start watching."
+      }
+    },
+    "error": {
+      "invalid_url": "The address must start with https:// and point to a public website.",
+      "terms_required": "Please confirm this to continue.",
+      "forbidden": "This address is not publicly reachable.",
+      "blocked": "The website blocks automated access (bot check). It cannot be watched.",
+      "fetch_failed": "The page could not be fetched.",
+      "unreadable": "No price or stock information found on this page."
+    },
+    "abort": {
+      "already_configured": "This page is already being watched."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Settings",
+        "data": {
+          "interval": "Check every (minutes)",
+          "price_limit": "Price limit (optional)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "price": {
+        "name": "Price"
+      },
+      "lowest": {
+        "name": "Lowest price"
+      },
+      "status": {
+        "name": "Source",
+        "state": {
+          "ok": "OK",
+          "blocked": "Blocked (bot check)",
+          "unreadable": "Not readable",
+          "error": "Fetch failed",
+          "forbidden": "Address not allowed",
+          "new": "Not checked yet"
+        }
+      }
+    },
+    "binary_sensor": {
+      "available": {
+        "name": "Available"
+      }
+    },
+    "button": {
+      "check_now": {
+        "name": "Check now"
+      }
+    }
+  }
+}
