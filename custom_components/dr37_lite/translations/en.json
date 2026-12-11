@@ -13,7 +13,8 @@
         },
         "data_description": {
           "price_limit": "A \"below limit\" event is fired when the price falls to this value or lower and the item is not sold out.",
-          "agb_ok": "Many websites restrict automated access. Use sensible intervals. Bot checks are never bypassed."
+          "agb_ok": "Many websites restrict automated access. Use sensible intervals. Bot checks are never bypassed.",
+          "interval": "Warning: Short intervals and many items raise the risk that the website blocks access. Smallest value is 5 minutes. If the source shows Blocked, choose a longer interval."
         }
       },
       "confirm": {
@@ -40,6 +41,9 @@
         "data": {
           "interval": "Check every (minutes)",
           "price_limit": "Price limit (optional)"
+        },
+        "data_description": {
+          "interval": "Warning: Short intervals and many items raise the risk that the website blocks access. Smallest value is 5 minutes. If the source shows Blocked, choose a longer interval."
         }
       }
     }
