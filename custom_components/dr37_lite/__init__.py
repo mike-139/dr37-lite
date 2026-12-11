@@ -7,6 +7,8 @@ import homeassistant.helpers.config_validation as cv
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers.event import async_track_point_in_utc_time
+from homeassistant.util import dt as dt_util
 from homeassistant.helpers.typing import ConfigType
 
 from . import benachrichtigung
@@ -57,9 +59,22 @@ async def async_setup_entry(hass: HomeAssistant, entry: Dr37LiteConfigEntry) -> 
     await coordinator.async_load()
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
+    _fenster_planen(hass, entry, coordinator)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))
     return True
+
+
+def _fenster_planen(hass: HomeAssistant, entry: Dr37LiteConfigEntry, c: Dr37LiteCoordinator) -> None:
+    """Zu Beginn und Ende des Drop-Zeitfensters Abstand umstellen und sofort neu pruefen."""
+    async def _umstellen(_jetzt) -> None:
+        c.update_interval = c.abstand_jetzt()
+        await c.async_refresh()      # plant den naechsten Abruf mit dem neuen Abstand
+
+    jetzt = dt_util.utcnow()
+    for zeit in (c.drop_start, c.drop_end):
+        if zeit and zeit > jetzt:
+            entry.async_on_unload(async_track_point_in_utc_time(hass, _umstellen, zeit))
 
 
 async def _async_options_updated(hass: HomeAssistant, entry: Dr37LiteConfigEntry) -> None:

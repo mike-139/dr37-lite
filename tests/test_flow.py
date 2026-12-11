@@ -216,3 +216,81 @@ async def test_optionen_speichern_anzeige(hass, _kein_netz):
     assert r["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     assert e.runtime_data.persistent is True
+
+
+def _fenster(minuten_ab_jetzt_start, minuten_ab_jetzt_ende):
+    from datetime import timedelta
+    from homeassistant.util import dt as dt_util
+    j = dt_util.now()
+    f = "%Y-%m-%d %H:%M:%S"
+    return ((j + timedelta(minutes=minuten_ab_jetzt_start)).strftime(f),
+            (j + timedelta(minutes=minuten_ab_jetzt_ende)).strftime(f))
+
+
+async def test_drop_zeitfenster_stellt_abstand_um(hass, _kein_netz, freezer):
+    from datetime import timedelta
+    from homeassistant.util import dt as dt_util
+    from pytest_homeassistant_custom_component.common import async_fire_time_changed
+    start, ende = _fenster(10, 20)
+    e = MockConfigEntry(domain=DOMAIN, title="T", unique_id="u13",
+                        data={"url": "https://shop.example.org/p/13", "name": "Dreizehn", "interval": 60,
+                              "drop_start": start, "drop_end": ende, "drop_interval": 2})
+    e.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(e.entry_id)
+    await hass.async_block_till_done()
+    c = e.runtime_data
+    assert c.update_interval == timedelta(minutes=60)               # vor dem Fenster normal
+    freezer.tick(timedelta(minutes=11))
+    async_fire_time_changed(hass, dt_util.utcnow())
+    await hass.async_block_till_done()
+    assert c.update_interval == timedelta(minutes=2)                # im Fenster kurz
+    freezer.tick(timedelta(minutes=10))
+    async_fire_time_changed(hass, dt_util.utcnow())
+    await hass.async_block_till_done()
+    assert c.update_interval == timedelta(minutes=60)               # danach wieder normal
+
+
+async def test_start_mitten_im_fenster_und_nie_laenger_als_normal(hass, _kein_netz):
+    from datetime import timedelta
+    start, ende = _fenster(-5, 30)
+    e = MockConfigEntry(domain=DOMAIN, title="T", unique_id="u14",
+                        data={"url": "https://shop.example.org/p/14", "name": "Vierzehn", "interval": 1,
+                              "drop_start": start, "drop_end": ende, "drop_interval": 5})
+    e.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(e.entry_id)
+    await hass.async_block_till_done()
+    assert e.runtime_data.update_interval == timedelta(minutes=1)    # Fensterabstand nie laenger als normal
+
+
+async def test_drop_fenster_pruefung_im_dialog(hass, _kein_netz):
+    start, ende = _fenster(10, 20)
+    r = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    r = await hass.config_entries.flow.async_configure(r["flow_id"], {
+        "url": "https://shop.example.org/p/15", "interval": 1, "agb_ok": True, "drop_start": start})
+    assert r["errors"]["base"] == "drop_window_incomplete"
+    r = await hass.config_entries.flow.async_configure(r["flow_id"], {
+        "url": "https://shop.example.org/p/15", "interval": 1, "agb_ok": True,
+        "drop_start": ende, "drop_end": start})
+    assert r["errors"]["base"] == "drop_window_order"
+    r = await hass.config_entries.flow.async_configure(r["flow_id"], {
+        "url": "https://shop.example.org/p/15", "interval": 1, "agb_ok": True,
+        "drop_start": start, "drop_end": ende, "drop_interval": 2})
+    assert r["type"] is FlowResultType.FORM and r["step_id"] == "confirm"
+
+
+async def test_optionen_drop_fenster(hass, _kein_netz):
+    start, ende = _fenster(10, 20)
+    e = MockConfigEntry(domain=DOMAIN, title="T", unique_id="u16",
+                        data={"url": "https://shop.example.org/p/16", "name": "Sechzehn", "interval": 60})
+    e.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(e.entry_id)
+    await hass.async_block_till_done()
+    r = await hass.config_entries.options.async_init(e.entry_id)
+    r = await hass.config_entries.options.async_configure(r["flow_id"], {"interval": 60, "drop_end": ende})
+    assert r["type"] is FlowResultType.FORM and r["errors"]["base"] == "drop_window_incomplete"
+    r = await hass.config_entries.options.async_configure(
+        r["flow_id"], {"interval": 60, "drop_start": start, "drop_end": ende, "drop_interval": 1})
+    assert r["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    c = e.runtime_data
+    assert c.drop_interval == 1 and c.drop_start is not None and c.drop_end > c.drop_start

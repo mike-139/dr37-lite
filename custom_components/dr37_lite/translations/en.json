@@ -12,15 +12,21 @@
           "agb_ok": "I am responsible for complying with the terms of the website",
           "notify_service": "Notify via (optional, several allowed)",
           "price_drop_percent": "Percent below start price (optional)",
-          "persistent_notification": "Show in Home Assistant"
+          "persistent_notification": "Show in Home Assistant",
+          "drop_start": "Drop window: start (optional)",
+          "drop_end": "Drop window: end (optional)",
+          "drop_interval": "Check every during the window (minutes)"
         },
         "data_description": {
           "price_limit": "A \"below limit\" event is fired when the price falls to this value or lower and the item is not sold out.",
           "agb_ok": "Many websites restrict automated access. Use sensible intervals. Bot checks are never bypassed.",
-          "interval": "Warning: Short intervals and many items raise the risk that the website blocks access. Smallest value is 5 minutes. If the source shows Blocked, choose a longer interval.",
+          "interval": "Warning: Short intervals and many items raise the risk that the website blocks access. Smallest value is 1 minute; below 5 minutes the risk is much higher. For short periods such as a drop, use the drop window instead. If the source shows Blocked, choose a longer interval.",
           "notify_service": "Choose one or more existing notification services, for example your phone and your partner's phone (mobile_app_…). On price drop, price limit, back in stock and sold out the integration then sends a message to all chosen ones. Leave empty for no message.",
           "price_drop_percent": "Notify when the price falls by this percentage below the price you saw when adding the item (price at start of watching). Can be combined with the price limit, whichever is reached first applies.",
-          "persistent_notification": "Also shows each message under Notifications in the Home Assistant sidebar. It stays there until you dismiss it. Only the newest message per item and type is kept."
+          "persistent_notification": "Also shows each message under Notifications in the Home Assistant sidebar. It stays there until you dismiss it. Only the newest message per item and type is kept.",
+          "drop_start": "Start of a window in which the page is checked more often, for example the start of a drop (your local time). Only together with the end.",
+          "drop_end": "End of the window. The normal interval applies again afterwards. A check runs right at the start and at the end.",
+          "drop_interval": "Shorter interval only inside the window. Warning: the shorter it is, the more likely the website blocks access. After a refusal the integration still pauses."
         }
       },
       "confirm": {
@@ -35,7 +41,9 @@
       "blocked": "The website blocks automated requests or shows a bot check. The exact reason (e.g. HTTP code) is in Settings, System, Logs.",
       "fetch_failed": "The page could not be fetched.",
       "unreadable": "No price or stock information found on this page.",
-      "rate_limited": "The website limits requests from your address (HTTP 429, too many requests). Wait a few minutes and try again, add fewer items or choose a longer interval."
+      "rate_limited": "The website limits requests from your address (HTTP 429, too many requests). Wait a few minutes and try again, add fewer items or choose a longer interval.",
+      "drop_window_incomplete": "The drop window needs a start and an end, or leave both empty.",
+      "drop_window_order": "The end of the window must be after the start."
     },
     "abort": {
       "already_configured": "This page is already being watched."
@@ -50,15 +58,25 @@
           "price_limit": "Price limit (optional)",
           "notify_service": "Notify via (optional, several allowed)",
           "price_drop_percent": "Percent below start price (optional)",
-          "persistent_notification": "Show in Home Assistant"
+          "persistent_notification": "Show in Home Assistant",
+          "drop_start": "Drop window: start (optional)",
+          "drop_end": "Drop window: end (optional)",
+          "drop_interval": "Check every during the window (minutes)"
         },
         "data_description": {
-          "interval": "Warning: Short intervals and many items raise the risk that the website blocks access. Smallest value is 5 minutes. If the source shows Blocked, choose a longer interval.",
+          "interval": "Warning: Short intervals and many items raise the risk that the website blocks access. Smallest value is 1 minute; below 5 minutes the risk is much higher. For short periods such as a drop, use the drop window instead. If the source shows Blocked, choose a longer interval.",
           "notify_service": "Choose one or more existing notification services, for example your phone and your partner's phone (mobile_app_…). On price drop, price limit, back in stock and sold out the integration then sends a message to all chosen ones. Leave empty for no message.",
           "price_drop_percent": "Notify when the price falls by this percentage below the price you saw when adding the item (price at start of watching). Can be combined with the price limit, whichever is reached first applies.",
-          "persistent_notification": "Also shows each message under Notifications in the Home Assistant sidebar. It stays there until you dismiss it. Only the newest message per item and type is kept."
+          "persistent_notification": "Also shows each message under Notifications in the Home Assistant sidebar. It stays there until you dismiss it. Only the newest message per item and type is kept.",
+          "drop_start": "Start of a window in which the page is checked more often, for example the start of a drop (your local time). Only together with the end.",
+          "drop_end": "End of the window. The normal interval applies again afterwards. A check runs right at the start and at the end.",
+          "drop_interval": "Shorter interval only inside the window. Warning: the shorter it is, the more likely the website blocks access. After a refusal the integration still pauses."
         }
       }
+    },
+    "error": {
+      "drop_window_incomplete": "The drop window needs a start and an end, or leave both empty.",
+      "drop_window_order": "The end of the window must be after the start."
     }
   },
   "entity": {

@@ -24,7 +24,7 @@ Sperren oder Beschränkungen beim Abruf von Webseiten.
 **Nutzungsbedingungen der Webseiten sind deine Sache.** Viele Webseiten
 schränken automatisierte Abrufe ein oder verbieten sie. Prüfe das für jede
 Seite, die du einträgst, und wähle vernünftige Abstände (der kleinste
-Wert ist 5 Minuten, Standard 60). Kurze Abstände und viele Artikel erhöhen das
+Wert ist 1 Minute, Standard 60; unter 5 Minuten ist das Risiko deutlich höher). Kurze Abstände und viele Artikel erhöhen das
 Risiko, dass eine Webseite den Zugriff sperrt; zeigt der Status „Blockiert“,
 wähle einen größeren Abstand. Beim Anlegen musst du bestätigen, dass du dafür verantwortlich bist.
 
@@ -83,6 +83,12 @@ Bedingungen und vom geltenden Recht ab, und das entscheidest du.
   einen Abruf ab (zum Beispiel HTTP 429), ruft die Integration diese Webseite für
   die Dauer der Pause nicht mehr ab (Angabe der Webseite, sonst 30 Minuten). Der
   Status zeigt dann „Blockiert“ mit der restlichen Pause.
+* **Drop-Zeitfenster:** Für einen Drop (Start zu einer bestimmten Zeit) kannst du beim Anlegen
+  oder unter *Konfigurieren* ein Zeitfenster mit Beginn, Ende und einem kürzeren Abstand
+  (1 bis 60 Minuten) eintragen. Nur dort wird öfter geprüft, danach gilt wieder der normale
+  Abstand. Am Anfang und am Ende des Fensters wird sofort geprüft. Das belastet die Webseite
+  viel weniger als dauerhaft kurze Abstände; die Pause nach einer Ablehnung gilt auch im Fenster.
+  Der Sensor „Prüfabstand“ zeigt den gerade gültigen Abstand.
 * **Alle jetzt prüfen:** Die Aktion `dr37_lite.check_all` ruft alle Artikel sofort
   ab. Du kannst sie als Knopf im Dashboard (Tippen-Aktion) oder in einem Skript
   nutzen. Die Pause nach einer Ablehnung bleibt dabei bestehen.

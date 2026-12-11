@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any, Optional
 
@@ -15,6 +15,9 @@ from homeassistant.util import dt as dt_util
 
 from . import benachrichtigung, drossel, fetch, parser
 from .const import (
+    CONF_DROP_END,
+    CONF_DROP_INTERVAL,
+    CONF_DROP_START,
     CONF_INTERVAL,
     CONF_LIMIT,
     CONF_NAME,
@@ -23,6 +26,7 @@ from .const import (
     CONF_PERSISTENT,
     CONF_URL,
     DEFAULT_CURRENCY,
+    DEFAULT_DROP_INTERVAL,
     DEFAULT_INTERVAL,
     DOMAIN,
     EVENT,
@@ -63,6 +67,14 @@ def _to_float(value: Optional[Decimal]) -> Optional[float]:
     return float(value) if value is not None else None
 
 
+def fenster_zeit(wert: Any) -> Optional[datetime]:
+    """Zeitangabe aus dem Einstellungsdialog (lokale Zeit) als UTC-Zeitpunkt, sonst None."""
+    if not wert:
+        return None
+    t = dt_util.parse_datetime(str(wert))
+    return dt_util.as_utc(t) if t else None
+
+
 def bewerte(vorher: ItemData | None, neu: ItemData, limit: Optional[float]) -> list[str]:
     """Ereignisse aus dem Uebergang vorher -> neu. Die erste Messung loest nie etwas aus."""
     if vorher is None or vorher.last_ok_at is None:
@@ -91,6 +103,7 @@ class Dr37LiteCoordinator(DataUpdateCoordinator[ItemData]):
         minutes = entry.options.get(CONF_INTERVAL, entry.data.get(CONF_INTERVAL, DEFAULT_INTERVAL))
         super().__init__(hass, _LOGGER, config_entry=entry, name=f"{DOMAIN}_{entry.entry_id}",
                          update_interval=timedelta(minutes=int(minutes)))
+        self.update_interval = self.abstand_jetzt()
         self._store: Store = Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}")
         self.data = ItemData()
         self._loaded = False
@@ -111,6 +124,35 @@ class Dr37LiteCoordinator(DataUpdateCoordinator[ItemData]):
         if not v:
             return []
         return [v] if isinstance(v, str) else [x for x in v if x]
+
+    def _opt(self, key: str) -> Any:
+        o, d = self.config_entry.options, self.config_entry.data
+        return o[key] if key in o else d.get(key)
+
+    @property
+    def drop_start(self) -> Optional[datetime]:
+        return fenster_zeit(self._opt(CONF_DROP_START))
+
+    @property
+    def drop_end(self) -> Optional[datetime]:
+        return fenster_zeit(self._opt(CONF_DROP_END))
+
+    @property
+    def drop_interval(self) -> int:
+        v = self._opt(CONF_DROP_INTERVAL)
+        return int(v) if v else DEFAULT_DROP_INTERVAL
+
+    @property
+    def normal_interval(self) -> int:
+        v = self._opt(CONF_INTERVAL)
+        return int(v) if v else DEFAULT_INTERVAL
+
+    def abstand_jetzt(self) -> timedelta:
+        """Normaler Pruefabstand, im eingestellten Drop-Zeitfenster der kuerzere."""
+        a, b = self.drop_start, self.drop_end
+        if a and b and a <= dt_util.utcnow() < b:
+            return timedelta(minutes=min(self.drop_interval, self.normal_interval))
+        return timedelta(minutes=self.normal_interval)
 
     @property
     def persistent(self) -> bool:

@@ -11,26 +11,54 @@ from homeassistant.core import callback
 from homeassistant.helpers import selector
 
 from . import benachrichtigung, drossel, fetch, netzschutz, parser
+from .coordinator import fenster_zeit
 from .const import (
     CONF_AGB,
     CONF_INTERVAL,
     CONF_LIMIT,
     CONF_NAME,
     CONF_NOTIFY,
+    CONF_DROP_END,
+    CONF_DROP_INTERVAL,
+    CONF_DROP_START,
     CONF_PERCENT,
     CONF_PERSISTENT,
     CONF_URL,
     DEFAULT_INTERVAL,
     DOMAIN,
     MAX_INTERVAL,
+    DEFAULT_DROP_INTERVAL,
+    MAX_DROP_INTERVAL,
     MIN_INTERVAL,
 )
 
 _LOGGER = logging.getLogger(__name__)
 
 _INTERVAL = selector.NumberSelector(selector.NumberSelectorConfig(
-    min=MIN_INTERVAL, max=MAX_INTERVAL, step=5, unit_of_measurement="min",
+    min=MIN_INTERVAL, max=MAX_INTERVAL, step=1, unit_of_measurement="min",
     mode=selector.NumberSelectorMode.BOX))
+_DROP_INTERVAL = selector.NumberSelector(selector.NumberSelectorConfig(
+    min=MIN_INTERVAL, max=MAX_DROP_INTERVAL, step=1, unit_of_measurement="min",
+    mode=selector.NumberSelectorMode.BOX))
+_ZEIT = selector.DateTimeSelector()
+
+
+def _fenster_fehler(eingabe: dict[str, Any]) -> str | None:
+    """Drop-Zeitfenster: entweder beide Zeiten oder keine, Ende nach Beginn."""
+    a, b = eingabe.get(CONF_DROP_START), eingabe.get(CONF_DROP_END)
+    if bool(a) != bool(b):
+        return "drop_window_incomplete"
+    if a and b and fenster_zeit(b) <= fenster_zeit(a):
+        return "drop_window_order"
+    return None
+
+
+def _fenster_daten(eingabe: dict[str, Any]) -> dict[str, Any]:
+    return {
+        CONF_DROP_START: eingabe.get(CONF_DROP_START) or None,
+        CONF_DROP_END: eingabe.get(CONF_DROP_END) or None,
+        CONF_DROP_INTERVAL: int(eingabe.get(CONF_DROP_INTERVAL) or DEFAULT_DROP_INTERVAL),
+    }
 
 
 def _als_liste(wert):
@@ -83,6 +111,8 @@ class Dr37LiteConfigFlow(ConfigFlow, domain=DOMAIN):
                 errors[CONF_URL] = "invalid_url"
             if not user_input.get(CONF_AGB):
                 errors[CONF_AGB] = "terms_required"
+            if (fehler := _fenster_fehler(user_input)):
+                errors["base"] = fehler
             if not errors:
                 await self.async_set_unique_id(_normal(url), raise_on_progress=False)
                 self._abort_if_unique_id_configured()
@@ -113,6 +143,7 @@ class Dr37LiteConfigFlow(ConfigFlow, domain=DOMAIN):
                             CONF_PERCENT: float(user_input[CONF_PERCENT]) if user_input.get(CONF_PERCENT) else None,
                             CONF_NOTIFY: _als_liste(user_input.get(CONF_NOTIFY)),
                             CONF_PERSISTENT: bool(user_input.get(CONF_PERSISTENT)),
+                            **_fenster_daten(user_input),
                         }
                         self._preview = m
                         return await self.async_step_confirm()
@@ -123,6 +154,9 @@ class Dr37LiteConfigFlow(ConfigFlow, domain=DOMAIN):
             vol.Optional(CONF_LIMIT): _LIMIT,
             vol.Optional(CONF_PERCENT): _PERCENT,
             vol.Optional(CONF_NOTIFY): _notify_auswahl(self.hass),
+            vol.Optional(CONF_DROP_START): _ZEIT,
+            vol.Optional(CONF_DROP_END): _ZEIT,
+            vol.Optional(CONF_DROP_INTERVAL, default=DEFAULT_DROP_INTERVAL): _DROP_INTERVAL,
             vol.Optional(CONF_PERSISTENT, default=False): bool,
             vol.Required(CONF_AGB, default=False): bool,
         })
@@ -141,29 +175,40 @@ class Dr37LiteConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class Dr37LiteOptionsFlow(OptionsFlow):
-    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+    def _wert(self, key: str, standard: Any = None) -> Any:
         e = self.config_entry
+        return e.options[key] if key in e.options else e.data.get(key, standard)
+
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        errors: dict[str, str] = {}
         if user_input is not None:
-            limit = user_input.get(CONF_LIMIT)
-            return self.async_create_entry(data={
-                CONF_INTERVAL: int(user_input[CONF_INTERVAL]),
-                CONF_LIMIT: float(limit) if limit else None,
-                CONF_PERCENT: float(user_input[CONF_PERCENT]) if user_input.get(CONF_PERCENT) else None,
-                CONF_NOTIFY: _als_liste(user_input.get(CONF_NOTIFY)),
-                CONF_PERSISTENT: bool(user_input.get(CONF_PERSISTENT)),
-            })
-        interval = e.options.get(CONF_INTERVAL, e.data.get(CONF_INTERVAL, DEFAULT_INTERVAL))
-        limit = e.options.get(CONF_LIMIT, e.data.get(CONF_LIMIT))
-        key = vol.Optional(CONF_LIMIT, description={"suggested_value": limit})
-        prozent = e.options[CONF_PERCENT] if CONF_PERCENT in e.options else e.data.get(CONF_PERCENT)
-        pkey = vol.Optional(CONF_PERCENT, description={"suggested_value": prozent})
-        aktuell = e.options[CONF_NOTIFY] if CONF_NOTIFY in e.options else e.data.get(CONF_NOTIFY)
-        notify_key = vol.Optional(CONF_NOTIFY, description={"suggested_value": _als_liste(aktuell)})
-        anzeigen = e.options[CONF_PERSISTENT] if CONF_PERSISTENT in e.options else e.data.get(CONF_PERSISTENT, False)
-        return self.async_show_form(step_id="init", data_schema=vol.Schema({
-            vol.Required(CONF_INTERVAL, default=interval): _INTERVAL,
-            key: _LIMIT,
-            pkey: _PERCENT,
-            notify_key: _notify_auswahl(self.hass, aktuell),
-            vol.Optional(CONF_PERSISTENT, default=bool(anzeigen)): bool,
+            if (fehler := _fenster_fehler(user_input)):
+                errors["base"] = fehler
+            else:
+                limit = user_input.get(CONF_LIMIT)
+                return self.async_create_entry(data={
+                    CONF_INTERVAL: int(user_input[CONF_INTERVAL]),
+                    CONF_LIMIT: float(limit) if limit else None,
+                    CONF_PERCENT: float(user_input[CONF_PERCENT]) if user_input.get(CONF_PERCENT) else None,
+                    CONF_NOTIFY: _als_liste(user_input.get(CONF_NOTIFY)),
+                    CONF_PERSISTENT: bool(user_input.get(CONF_PERSISTENT)),
+                    **_fenster_daten(user_input),
+                })
+        vor = user_input or {}
+
+        def _vorgabe(key: str) -> Any:
+            return vor[key] if key in vor else self._wert(key)
+
+        aktuell = _vorgabe(CONF_NOTIFY)
+        return self.async_show_form(step_id="init", errors=errors, data_schema=vol.Schema({
+            vol.Required(CONF_INTERVAL, default=_vorgabe(CONF_INTERVAL) or DEFAULT_INTERVAL): _INTERVAL,
+            vol.Optional(CONF_LIMIT, description={"suggested_value": _vorgabe(CONF_LIMIT)}): _LIMIT,
+            vol.Optional(CONF_PERCENT, description={"suggested_value": _vorgabe(CONF_PERCENT)}): _PERCENT,
+            vol.Optional(CONF_NOTIFY, description={"suggested_value": _als_liste(aktuell)}):
+                _notify_auswahl(self.hass, aktuell),
+            vol.Optional(CONF_DROP_START, description={"suggested_value": _vorgabe(CONF_DROP_START)}): _ZEIT,
+            vol.Optional(CONF_DROP_END, description={"suggested_value": _vorgabe(CONF_DROP_END)}): _ZEIT,
+            vol.Optional(CONF_DROP_INTERVAL,
+                         default=_vorgabe(CONF_DROP_INTERVAL) or DEFAULT_DROP_INTERVAL): _DROP_INTERVAL,
+            vol.Optional(CONF_PERSISTENT, default=bool(_vorgabe(CONF_PERSISTENT))): bool,
         }))

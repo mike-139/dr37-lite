@@ -12,15 +12,21 @@
           "agb_ok": "Ich bin dafür verantwortlich, die Bedingungen der Webseite einzuhalten",
           "notify_service": "Benachrichtigen über (optional, mehrere möglich)",
           "price_drop_percent": "Prozent unter dem Startpreis (optional)",
-          "persistent_notification": "In Home Assistant anzeigen"
+          "persistent_notification": "In Home Assistant anzeigen",
+          "drop_start": "Drop-Zeitfenster: Beginn (optional)",
+          "drop_end": "Drop-Zeitfenster: Ende (optional)",
+          "drop_interval": "Prüfen alle im Zeitfenster (Minuten)"
         },
         "data_description": {
           "price_limit": "Ein Ereignis „Preisgrenze unterschritten“ gibt es, wenn der Preis diesen Wert erreicht oder darunter liegt und der Artikel nicht ausverkauft ist.",
           "agb_ok": "Viele Webseiten schränken automatisierte Abrufe ein. Wähle vernünftige Intervalle. Bot-Prüfungen werden nie umgangen.",
-          "interval": "Achtung: Kurze Abstände und viele Artikel erhöhen das Risiko, dass die Webseite den Zugriff sperrt. Kleinster Wert 5 Minuten. Zeigt die Quelle „Blockiert“, einen größeren Abstand wählen.",
+          "interval": "Achtung: Kurze Abstände und viele Artikel erhöhen das Risiko, dass die Webseite den Zugriff sperrt. Kleinster Wert 1 Minute; unter 5 Minuten ist das Risiko deutlich höher. Für kurze Zeiträume wie einen Drop besser das Drop-Zeitfenster nutzen. Zeigt die Quelle „Blockiert“, einen größeren Abstand wählen.",
           "notify_service": "Wähle einen oder mehrere vorhandene Benachrichtigungsdienste, zum Beispiel dein Handy und das Handy deiner Frau (mobile_app_…). Bei Preissenkung, Preisgrenze, wieder verfügbar und ausverkauft sendet die Integration dann selbst eine Nachricht an alle gewählten. Leer lassen für keine Nachricht.",
           "price_drop_percent": "Meldung, wenn der Preis um diesen Prozentsatz unter den Preis fällt, den du beim Anlegen gesehen hast (Preis bei Beobachtungsbeginn). Mit Preisgrenze kombinierbar, es gilt, was zuerst erreicht wird.",
-          "persistent_notification": "Zeigt jede Meldung zusätzlich unter Benachrichtigungen in der Seitenleiste von Home Assistant an. Sie bleibt dort, bis du sie wegklickst. Pro Artikel und Meldungsart steht nur die neueste."
+          "persistent_notification": "Zeigt jede Meldung zusätzlich unter Benachrichtigungen in der Seitenleiste von Home Assistant an. Sie bleibt dort, bis du sie wegklickst. Pro Artikel und Meldungsart steht nur die neueste.",
+          "drop_start": "Beginn eines Zeitfensters, in dem öfter geprüft wird, zum Beispiel der Start eines Drops (deine Ortszeit). Nur zusammen mit dem Ende.",
+          "drop_end": "Ende des Zeitfensters. Danach gilt wieder der normale Abstand. Zu Beginn und Ende wird sofort geprüft.",
+          "drop_interval": "Kürzerer Abstand nur innerhalb des Zeitfensters. Achtung: Je kürzer, desto eher sperrt die Webseite den Zugriff. Bei Ablehnung pausiert die Integration trotzdem."
         }
       },
       "confirm": {
@@ -35,7 +41,9 @@
       "blocked": "Die Webseite blockiert automatische Abrufe oder zeigt eine Bot-Prüfung. Den genauen Grund (z. B. HTTP-Code) findest du unter Einstellungen, System, Protokolle.",
       "fetch_failed": "Die Seite konnte nicht abgerufen werden.",
       "unreadable": "Auf dieser Seite wurden weder Preis noch Lagerstand gefunden.",
-      "rate_limited": "Die Webseite begrenzt Abrufe von deiner Adresse (HTTP 429, zu viele Anfragen). Warte einige Minuten und versuche es erneut, lege weniger Artikel an oder wähle einen größeren Abstand."
+      "rate_limited": "Die Webseite begrenzt Abrufe von deiner Adresse (HTTP 429, zu viele Anfragen). Warte einige Minuten und versuche es erneut, lege weniger Artikel an oder wähle einen größeren Abstand.",
+      "drop_window_incomplete": "Das Drop-Zeitfenster braucht Beginn und Ende, oder beides leer lassen.",
+      "drop_window_order": "Das Ende des Zeitfensters muss nach dem Beginn liegen."
     },
     "abort": {
       "already_configured": "Diese Seite wird bereits beobachtet."
@@ -50,15 +58,25 @@
           "price_limit": "Preisgrenze (optional)",
           "notify_service": "Benachrichtigen über (optional, mehrere möglich)",
           "price_drop_percent": "Prozent unter dem Startpreis (optional)",
-          "persistent_notification": "In Home Assistant anzeigen"
+          "persistent_notification": "In Home Assistant anzeigen",
+          "drop_start": "Drop-Zeitfenster: Beginn (optional)",
+          "drop_end": "Drop-Zeitfenster: Ende (optional)",
+          "drop_interval": "Prüfen alle im Zeitfenster (Minuten)"
         },
         "data_description": {
-          "interval": "Achtung: Kurze Abstände und viele Artikel erhöhen das Risiko, dass die Webseite den Zugriff sperrt. Kleinster Wert 5 Minuten. Zeigt die Quelle „Blockiert“, einen größeren Abstand wählen.",
+          "interval": "Achtung: Kurze Abstände und viele Artikel erhöhen das Risiko, dass die Webseite den Zugriff sperrt. Kleinster Wert 1 Minute; unter 5 Minuten ist das Risiko deutlich höher. Für kurze Zeiträume wie einen Drop besser das Drop-Zeitfenster nutzen. Zeigt die Quelle „Blockiert“, einen größeren Abstand wählen.",
           "notify_service": "Wähle einen oder mehrere vorhandene Benachrichtigungsdienste, zum Beispiel dein Handy und das Handy deiner Frau (mobile_app_…). Bei Preissenkung, Preisgrenze, wieder verfügbar und ausverkauft sendet die Integration dann selbst eine Nachricht an alle gewählten. Leer lassen für keine Nachricht.",
           "price_drop_percent": "Meldung, wenn der Preis um diesen Prozentsatz unter den Preis fällt, den du beim Anlegen gesehen hast (Preis bei Beobachtungsbeginn). Mit Preisgrenze kombinierbar, es gilt, was zuerst erreicht wird.",
-          "persistent_notification": "Zeigt jede Meldung zusätzlich unter Benachrichtigungen in der Seitenleiste von Home Assistant an. Sie bleibt dort, bis du sie wegklickst. Pro Artikel und Meldungsart steht nur die neueste."
+          "persistent_notification": "Zeigt jede Meldung zusätzlich unter Benachrichtigungen in der Seitenleiste von Home Assistant an. Sie bleibt dort, bis du sie wegklickst. Pro Artikel und Meldungsart steht nur die neueste.",
+          "drop_start": "Beginn eines Zeitfensters, in dem öfter geprüft wird, zum Beispiel der Start eines Drops (deine Ortszeit). Nur zusammen mit dem Ende.",
+          "drop_end": "Ende des Zeitfensters. Danach gilt wieder der normale Abstand. Zu Beginn und Ende wird sofort geprüft.",
+          "drop_interval": "Kürzerer Abstand nur innerhalb des Zeitfensters. Achtung: Je kürzer, desto eher sperrt die Webseite den Zugriff. Bei Ablehnung pausiert die Integration trotzdem."
         }
       }
+    },
+    "error": {
+      "drop_window_incomplete": "Das Drop-Zeitfenster braucht Beginn und Ende, oder beides leer lassen.",
+      "drop_window_order": "Das Ende des Zeitfensters muss nach dem Beginn liegen."
     }
   },
   "entity": {
