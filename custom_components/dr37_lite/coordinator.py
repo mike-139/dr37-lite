@@ -20,6 +20,7 @@ from .const import (
     CONF_NAME,
     CONF_NOTIFY,
     CONF_PERCENT,
+    CONF_PERSISTENT,
     CONF_URL,
     DEFAULT_CURRENCY,
     DEFAULT_INTERVAL,
@@ -112,6 +113,12 @@ class Dr37LiteCoordinator(DataUpdateCoordinator[ItemData]):
         return [v] if isinstance(v, str) else [x for x in v if x]
 
     @property
+    def persistent(self) -> bool:
+        """Meldung zusaetzlich unter Benachrichtigungen in Home Assistant anzeigen."""
+        o, d = self.config_entry.options, self.config_entry.data
+        return bool(o[CONF_PERSISTENT] if CONF_PERSISTENT in o else d.get(CONF_PERSISTENT, False))
+
+    @property
     def target_price(self) -> Optional[float]:
         v = self.config_entry.options.get(CONF_LIMIT, self.config_entry.data.get(CONF_LIMIT))
         return float(v) if v not in (None, "", 0) else None
@@ -199,6 +206,8 @@ class Dr37LiteCoordinator(DataUpdateCoordinator[ItemData]):
                 self.hass.bus.async_fire(EVENT, daten)
                 for dienst in self.notify_services:
                     await benachrichtigung.senden(self.hass, dienst, art, daten)
+                if self.persistent:
+                    benachrichtigung.anzeigen(self.hass, self.config_entry.entry_id, art, daten)
         if neu.status != alt.status and neu.status != STATUS_OK:
             _LOGGER.warning("%s: %s %s", self.item_name, neu.status, neu.detail)
         self.data = neu

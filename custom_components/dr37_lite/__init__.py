@@ -39,10 +39,13 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
             for dienst in c.notify_services:
                 await benachrichtigung.senden(hass, dienst, EVENT_PRICE_DROP, daten)
                 gesendet += 1
+            if c.persistent:
+                benachrichtigung.anzeigen(hass, e.entry_id, EVENT_PRICE_DROP, daten)
+                gesendet += 1
         if not gesendet:
             raise ServiceValidationError(
-                "Kein Benachrichtigungsdienst gewählt. Beim Artikel unter Konfigurieren "
-                "bei „Benachrichtigen über“ einen Dienst auswählen.")
+                "Keine Benachrichtigung eingestellt. Beim Artikel unter Konfigurieren "
+                "einen Dienst bei „Benachrichtigen über“ wählen oder die Anzeige in Home Assistant einschalten.")
 
     hass.services.async_register(DOMAIN, "check_all", _alle_pruefen)
     hass.services.async_register(DOMAIN, "test_notification", _testmeldung)

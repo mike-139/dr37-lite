@@ -4,9 +4,11 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from homeassistant.components import persistent_notification
 from homeassistant.core import HomeAssistant
 
 from .const import (
+    DOMAIN,
     EVENT_BACK_IN_STOCK,
     EVENT_BELOW_LIMIT,
     EVENT_OUT_OF_STOCK,
@@ -71,3 +73,14 @@ async def senden(hass: HomeAssistant, dienst: str, art: str, daten: dict[str, An
         await hass.services.async_call("notify", dienst, daten_aufruf, blocking=True)
     except Exception as err:  # Dienst weg oder fehlerhaft: Beobachtung laeuft weiter
         _LOGGER.warning("Benachrichtigung ueber notify.%s fehlgeschlagen: %s", dienst, type(err).__name__)
+
+
+def anzeigen(hass: HomeAssistant, entry_id: str, art: str, daten: dict[str, Any]) -> None:
+    """Meldung unter Benachrichtigungen in der Seitenleiste von Home Assistant (bleibt bis zum Wegklicken)."""
+    de = str(hass.config.language or "").lower().startswith("de")
+    titel, nachricht = text(art, daten, de)
+    url = daten.get("url")
+    if url:
+        nachricht = nachricht.replace(url, f"[{'Artikelseite öffnen' if de else 'Open item page'}]({url})")
+    persistent_notification.async_create(
+        hass, nachricht, title=titel, notification_id=f"{DOMAIN}_{entry_id}_{art}")

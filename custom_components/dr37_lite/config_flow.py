@@ -18,6 +18,7 @@ from .const import (
     CONF_NAME,
     CONF_NOTIFY,
     CONF_PERCENT,
+    CONF_PERSISTENT,
     CONF_URL,
     DEFAULT_INTERVAL,
     DOMAIN,
@@ -111,6 +112,7 @@ class Dr37LiteConfigFlow(ConfigFlow, domain=DOMAIN):
                             CONF_LIMIT: float(limit) if limit else None,
                             CONF_PERCENT: float(user_input[CONF_PERCENT]) if user_input.get(CONF_PERCENT) else None,
                             CONF_NOTIFY: _als_liste(user_input.get(CONF_NOTIFY)),
+                            CONF_PERSISTENT: bool(user_input.get(CONF_PERSISTENT)),
                         }
                         self._preview = m
                         return await self.async_step_confirm()
@@ -121,6 +123,7 @@ class Dr37LiteConfigFlow(ConfigFlow, domain=DOMAIN):
             vol.Optional(CONF_LIMIT): _LIMIT,
             vol.Optional(CONF_PERCENT): _PERCENT,
             vol.Optional(CONF_NOTIFY): _notify_auswahl(self.hass),
+            vol.Optional(CONF_PERSISTENT, default=False): bool,
             vol.Required(CONF_AGB, default=False): bool,
         })
         return self.async_show_form(step_id="user", data_schema=schema, errors=errors)
@@ -147,6 +150,7 @@ class Dr37LiteOptionsFlow(OptionsFlow):
                 CONF_LIMIT: float(limit) if limit else None,
                 CONF_PERCENT: float(user_input[CONF_PERCENT]) if user_input.get(CONF_PERCENT) else None,
                 CONF_NOTIFY: _als_liste(user_input.get(CONF_NOTIFY)),
+                CONF_PERSISTENT: bool(user_input.get(CONF_PERSISTENT)),
             })
         interval = e.options.get(CONF_INTERVAL, e.data.get(CONF_INTERVAL, DEFAULT_INTERVAL))
         limit = e.options.get(CONF_LIMIT, e.data.get(CONF_LIMIT))
@@ -155,9 +159,11 @@ class Dr37LiteOptionsFlow(OptionsFlow):
         pkey = vol.Optional(CONF_PERCENT, description={"suggested_value": prozent})
         aktuell = e.options[CONF_NOTIFY] if CONF_NOTIFY in e.options else e.data.get(CONF_NOTIFY)
         notify_key = vol.Optional(CONF_NOTIFY, description={"suggested_value": _als_liste(aktuell)})
+        anzeigen = e.options[CONF_PERSISTENT] if CONF_PERSISTENT in e.options else e.data.get(CONF_PERSISTENT, False)
         return self.async_show_form(step_id="init", data_schema=vol.Schema({
             vol.Required(CONF_INTERVAL, default=interval): _INTERVAL,
             key: _LIMIT,
             pkey: _PERCENT,
             notify_key: _notify_auswahl(self.hass, aktuell),
+            vol.Optional(CONF_PERSISTENT, default=bool(anzeigen)): bool,
         }))

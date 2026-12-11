@@ -9,6 +9,7 @@ CONF_LIMIT = "price_limit"
 CONF_AGB = "agb_ok"
 CONF_NOTIFY = "notify_service"
 CONF_PERCENT = "price_drop_percent"
+CONF_PERSISTENT = "persistent_notification"   # Meldung auch in Home Assistant anzeigen
 
 DEFAULT_INTERVAL = 60
 MIN_INTERVAL = 5

@@ -182,3 +182,37 @@ async def test_testmeldung_ohne_dienst_meldet_fehler(hass, _kein_netz):
     await hass.async_block_till_done()
     with pytest.raises(ServiceValidationError):
         await hass.services.async_call(DOMAIN, "test_notification", blocking=True)
+
+
+async def test_anzeige_in_home_assistant(hass, _kein_netz):
+    from homeassistant.components import persistent_notification as pn
+    e = MockConfigEntry(domain=DOMAIN, title="T", unique_id="u11",
+                        data={"url": "https://shop.example.org/p/11", "name": "Elf", "interval": 60,
+                              "persistent_notification": True, "price_limit": 250.0})
+    e.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(e.entry_id)
+    await hass.async_block_till_done()
+    assert not pn._async_get_or_create_notifications(hass)          # erste Messung: nichts
+    _kein_netz["abruf"] = fetch.Abruf(fetch.OK, html=SEITE.replace("299.00", "240.00"), status=200)
+    await e.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    n = pn._async_get_or_create_notifications(hass)
+    assert f"dr37_lite_{e.entry_id}_price_drop" in n and f"dr37_lite_{e.entry_id}_below_limit" in n
+    inhalt = n[f"dr37_lite_{e.entry_id}_price_drop"]
+    assert "Elf" in inhalt["title"] and "(https://shop.example.org/p/11)" in inhalt["message"]
+    await hass.services.async_call(DOMAIN, "test_notification", blocking=True)   # zaehlt als eingestellt
+
+
+async def test_optionen_speichern_anzeige(hass, _kein_netz):
+    e = MockConfigEntry(domain=DOMAIN, title="T", unique_id="u12",
+                        data={"url": "https://shop.example.org/p/12", "name": "Zwoelf", "interval": 60})
+    e.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(e.entry_id)
+    await hass.async_block_till_done()
+    assert e.runtime_data.persistent is False
+    r = await hass.config_entries.options.async_init(e.entry_id)
+    r = await hass.config_entries.options.async_configure(
+        r["flow_id"], {"interval": 30, "persistent_notification": True})
+    assert r["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert e.runtime_data.persistent is True

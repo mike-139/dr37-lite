@@ -54,6 +54,9 @@ beobachten.
   Titel, Preisen und Adresse. Bei Diensten der Home-Assistant-App (`mobile_app_…`) öffnet
   das Tippen auf die Meldung direkt die Artikelseite. Leer lassen, wenn du nur Ereignisse oder eigene
   Automationen nutzen willst.
+* **Anzeige in Home Assistant:** Mit „In Home Assistant anzeigen“ erscheint jede Meldung zusätzlich
+  unter *Benachrichtigungen* in der Seitenleiste und bleibt dort, bis du sie wegklickst. Pro Artikel
+  und Meldungsart steht nur die neueste. Funktioniert auch ohne gewählten Benachrichtigungsdienst.
 * **Preisgrenze als Zielpreis oder Prozent:** Du kannst einen Zielpreis eintragen,
   einen Prozentwert unter dem Preis bei Beobachtungsbeginn (der Preis, den du beim
   Anlegen siehst) oder beides. Es gilt, was zuerst erreicht wird. Das Ereignis
