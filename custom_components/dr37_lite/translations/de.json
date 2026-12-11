@@ -9,12 +9,14 @@
           "name": "Name (optional)",
           "interval": "Prüfen alle (Minuten)",
           "price_limit": "Preisgrenze (optional)",
-          "agb_ok": "Ich bin dafür verantwortlich, die Bedingungen der Webseite einzuhalten"
+          "agb_ok": "Ich bin dafür verantwortlich, die Bedingungen der Webseite einzuhalten",
+          "notify_service": "Benachrichtigen über (optional)"
         },
         "data_description": {
           "price_limit": "Ein Ereignis „Preisgrenze unterschritten“ gibt es, wenn der Preis diesen Wert erreicht oder darunter liegt und der Artikel nicht ausverkauft ist.",
           "agb_ok": "Viele Webseiten schränken automatisierte Abrufe ein. Wähle vernünftige Intervalle. Bot-Prüfungen werden nie umgangen.",
-          "interval": "Achtung: Kurze Abstände und viele Artikel erhöhen das Risiko, dass die Webseite den Zugriff sperrt. Kleinster Wert 5 Minuten. Zeigt die Quelle „Blockiert“, einen größeren Abstand wählen."
+          "interval": "Achtung: Kurze Abstände und viele Artikel erhöhen das Risiko, dass die Webseite den Zugriff sperrt. Kleinster Wert 5 Minuten. Zeigt die Quelle „Blockiert“, einen größeren Abstand wählen.",
+          "notify_service": "Wähle einen vorhandenen Benachrichtigungsdienst, zum Beispiel dein Handy (mobile_app_…). Bei Preissenkung, Preisgrenze, wieder verfügbar und ausverkauft sendet die Integration dann selbst eine Nachricht. Leer lassen für keine Nachricht."
         }
       },
       "confirm": {
@@ -41,10 +43,12 @@
         "title": "Einstellungen",
         "data": {
           "interval": "Prüfen alle (Minuten)",
-          "price_limit": "Preisgrenze (optional)"
+          "price_limit": "Preisgrenze (optional)",
+          "notify_service": "Benachrichtigen über (optional)"
         },
         "data_description": {
-          "interval": "Achtung: Kurze Abstände und viele Artikel erhöhen das Risiko, dass die Webseite den Zugriff sperrt. Kleinster Wert 5 Minuten. Zeigt die Quelle „Blockiert“, einen größeren Abstand wählen."
+          "interval": "Achtung: Kurze Abstände und viele Artikel erhöhen das Risiko, dass die Webseite den Zugriff sperrt. Kleinster Wert 5 Minuten. Zeigt die Quelle „Blockiert“, einen größeren Abstand wählen.",
+          "notify_service": "Wähle einen vorhandenen Benachrichtigungsdienst, zum Beispiel dein Handy (mobile_app_…). Bei Preissenkung, Preisgrenze, wieder verfügbar und ausverkauft sendet die Integration dann selbst eine Nachricht. Leer lassen für keine Nachricht."
         }
       }
     }

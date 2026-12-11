@@ -13,11 +13,12 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
-from . import fetch, parser
+from . import benachrichtigung, fetch, parser
 from .const import (
     CONF_INTERVAL,
     CONF_LIMIT,
     CONF_NAME,
+    CONF_NOTIFY,
     CONF_URL,
     DEFAULT_CURRENCY,
     DEFAULT_INTERVAL,
@@ -100,6 +101,12 @@ class Dr37LiteCoordinator(DataUpdateCoordinator[ItemData]):
         return self.config_entry.data[CONF_NAME]
 
     @property
+    def notify_service(self) -> Optional[str]:
+        o, d = self.config_entry.options, self.config_entry.data
+        v = o[CONF_NOTIFY] if CONF_NOTIFY in o else d.get(CONF_NOTIFY)
+        return v or None
+
+    @property
     def limit(self) -> Optional[float]:
         v = self.config_entry.options.get(CONF_LIMIT, self.config_entry.data.get(CONF_LIMIT))
         return float(v) if v not in (None, "", 0) else None
@@ -153,11 +160,14 @@ class Dr37LiteCoordinator(DataUpdateCoordinator[ItemData]):
 
         if neu.status == STATUS_OK:
             for art in bewerte(alt, neu, self.limit):
-                self.hass.bus.async_fire(EVENT, {
+                daten = {
                     "type": art, "entry_id": self.config_entry.entry_id, "name": self.item_name,
                     "url": self.url, "price": neu.price, "previous_price": alt.price,
                     "available": neu.available, "currency": neu.currency, "limit": self.limit,
-                })
+                }
+                self.hass.bus.async_fire(EVENT, daten)
+                if self.notify_service:
+                    await benachrichtigung.senden(self.hass, self.notify_service, art, daten)
         if neu.status != alt.status and neu.status != STATUS_OK:
             _LOGGER.warning("%s: %s %s", self.item_name, neu.status, neu.detail)
         self.data = neu

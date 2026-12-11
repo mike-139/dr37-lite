@@ -1,0 +1,36 @@
+"""Optionale Benachrichtigung ueber einen notify-Dienst."""
+from custom_components.dr37_lite import benachrichtigung as b
+from custom_components.dr37_lite.const import (
+    EVENT_BACK_IN_STOCK, EVENT_BELOW_LIMIT, EVENT_OUT_OF_STOCK, EVENT_PRICE_DROP)
+
+D = {"name": "Karte", "url": "https://shop.example.org/p", "price": 99.0, "previous_price": 120.0,
+     "currency": "EUR", "limit": 100.0}
+
+
+def test_texte_deutsch():
+    t, m = b.text(EVENT_PRICE_DROP, D, True)
+    assert t == "Preis gesunken: Karte" and "120,00 EUR -> 99,00 EUR" in m and "https://shop.example.org/p" in m
+    assert "Grenze 100,00 EUR" in b.text(EVENT_BELOW_LIMIT, D, True)[1]
+    assert b.text(EVENT_BACK_IN_STOCK, D, True)[0].startswith("Wieder verfügbar")
+    assert b.text(EVENT_OUT_OF_STOCK, D, True)[0].startswith("Ausverkauft")
+
+
+def test_texte_englisch():
+    t, m = b.text(EVENT_PRICE_DROP, D, False)
+    assert t == "Price dropped: Karte" and "120.00 EUR -> 99.00 EUR" in m
+
+
+async def test_senden_ruft_dienst_auf(hass):
+    aufrufe = []
+
+    async def dienst(call):
+        aufrufe.append(dict(call.data))
+    hass.services.async_register("notify", "mobile_app_test", dienst)
+    hass.services.async_register("notify", "send_message", dienst)
+    assert b.dienste(hass) == ["mobile_app_test"]
+    await b.senden(hass, "mobile_app_test", EVENT_PRICE_DROP, D)
+    assert aufrufe and aufrufe[0]["title"].startswith("Price dropped") and "99.00" in aufrufe[0]["message"]
+
+
+async def test_fehlender_dienst_wirft_nicht(hass):
+    await b.senden(hass, "gibt_es_nicht", EVENT_PRICE_DROP, D)

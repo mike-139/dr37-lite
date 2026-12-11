@@ -88,12 +88,18 @@ async def test_optionen_und_entfernen(hass):
     assert await hass.config_entries.async_setup(e.entry_id)
     await hass.async_block_till_done()
     assert e.runtime_data.limit is None
+    async def dienst(call):
+        pass
+    hass.services.async_register("notify", "mobile_app_test", dienst)
+    assert e.runtime_data.notify_service is None
     r = await hass.config_entries.options.async_init(e.entry_id)
     assert r["type"] is FlowResultType.FORM
-    r = await hass.config_entries.options.async_configure(r["flow_id"], {"interval": 30, "price_limit": 100})
+    r = await hass.config_entries.options.async_configure(
+        r["flow_id"], {"interval": 30, "price_limit": 100, "notify_service": "mobile_app_test"})
     assert r["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     assert e.runtime_data.limit == 100.0
+    assert e.runtime_data.notify_service == "mobile_app_test"
     assert e.runtime_data.update_interval.total_seconds() == 1800
     assert await hass.config_entries.async_remove(e.entry_id)
 

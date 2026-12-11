@@ -47,6 +47,12 @@ beobachten.
   * `price_drop` – der Preis ist gesunken,
   * `back_in_stock` / `out_of_stock` – Verfügbarkeit hat gewechselt,
   * `below_limit` – die Preisgrenze wurde erreicht oder unterschritten (und der Artikel ist nicht ausverkauft).
+* **Benachrichtigung ohne Automation:** Beim Einrichten oder unter *Konfigurieren*
+  wählst du bei „Benachrichtigen über“ einen vorhandenen Benachrichtigungsdienst
+  (zum Beispiel dein Handy, `mobile_app_…`). Bei Preissenkung, Preisgrenze, wieder
+  verfügbar und ausverkauft sendet die Integration dann selbst eine Nachricht mit
+  Titel, Preisen und Adresse. Leer lassen, wenn du nur Ereignisse oder eigene
+  Automationen nutzen willst.
 * Die erste Messung und Zeiten, in denen die Seite nicht lesbar war, lösen nie ein Ereignis aus.
 
 ## Was sie nicht kann
@@ -67,7 +73,9 @@ Integration hinzufügen → DR-37 Lite*.
 
 Benötigt Home Assistant 2026.9.0 oder neuer.
 
-## Beispiel: Benachrichtigung bei erreichter Preisgrenze
+## Beispiel: eigene Automation bei erreichter Preisgrenze
+
+Das brauchst du nur, wenn du mehr willst als die eingebaute Benachrichtigung.
 
 ```yaml
 automation:

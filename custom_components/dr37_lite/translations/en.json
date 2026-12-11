@@ -9,12 +9,14 @@
           "name": "Name (optional)",
           "interval": "Check every (minutes)",
           "price_limit": "Price limit (optional)",
-          "agb_ok": "I am responsible for complying with the terms of the website"
+          "agb_ok": "I am responsible for complying with the terms of the website",
+          "notify_service": "Notify via (optional)"
         },
         "data_description": {
           "price_limit": "A \"below limit\" event is fired when the price falls to this value or lower and the item is not sold out.",
           "agb_ok": "Many websites restrict automated access. Use sensible intervals. Bot checks are never bypassed.",
-          "interval": "Warning: Short intervals and many items raise the risk that the website blocks access. Smallest value is 5 minutes. If the source shows Blocked, choose a longer interval."
+          "interval": "Warning: Short intervals and many items raise the risk that the website blocks access. Smallest value is 5 minutes. If the source shows Blocked, choose a longer interval.",
+          "notify_service": "Choose an existing notification service, for example your phone (mobile_app_…). On price drop, price limit, back in stock and sold out the integration then sends a message itself. Leave empty for no message."
         }
       },
       "confirm": {
@@ -41,10 +43,12 @@
         "title": "Settings",
         "data": {
           "interval": "Check every (minutes)",
-          "price_limit": "Price limit (optional)"
+          "price_limit": "Price limit (optional)",
+          "notify_service": "Notify via (optional)"
         },
         "data_description": {
-          "interval": "Warning: Short intervals and many items raise the risk that the website blocks access. Smallest value is 5 minutes. If the source shows Blocked, choose a longer interval."
+          "interval": "Warning: Short intervals and many items raise the risk that the website blocks access. Smallest value is 5 minutes. If the source shows Blocked, choose a longer interval.",
+          "notify_service": "Choose an existing notification service, for example your phone (mobile_app_…). On price drop, price limit, back in stock and sold out the integration then sends a message itself. Leave empty for no message."
         }
       }
     }
