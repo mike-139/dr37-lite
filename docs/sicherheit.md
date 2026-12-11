@@ -8,9 +8,11 @@ Konformitaetsnachweis. Das BSI zertifiziert Produkte nur in eigenen Verfahren, D
 - Ausgeliefert wird nur eine Abhaengigkeit: `beautifulsoup4` (mit `soupsieve`). Alles andere stellt Home Assistant.
 - `requirements.txt` enthaelt diese Pakete mit Hashes. Die CI prueft sie bei jedem Push und woechentlich mit
   `pip-audit`. Ein Fund laesst den Lauf fehlschlagen.
-- `requirements-test.txt` ist nur die Testumgebung (Home Assistant und seine Pakete). Sie wird mit geprueft, ein
-  Fund dort ist ein Hinweis, kein Fehler: Die Pakete werden nicht ausgeliefert, laufen aber bei dir in Home Assistant
-  in der Version, die Home Assistant mitbringt. Halte Home Assistant aktuell.
+- `requirements-test.txt` ist nur die Testumgebung (Home Assistant 2026.10 unter Python 3.14, mit Hashes). Sie wird
+  mit geprueft, ein Fund dort ist ein Hinweis, kein Fehler: Die Pakete werden nicht ausgeliefert. Home Assistant
+  pinnt Pillow auf einen Stand mit bekannten Luecken; `requirements-test-ersatz.txt` erzwingt dafuer in den
+  Pruefreihen einen neueren Stand. Offen bleiben Meldungen zu `orjson`, fuer die es noch keine korrigierte Version
+  gibt (Stand 2026-12-11). Im Betrieb laeuft Home Assistant mit seinen eigenen Paketen, halte es aktuell.
 - Dependabot meldet Updates fuer pip und GitHub Actions woechentlich.
 
 ## 2. Kryptografie (BSI TR-02102-2, TLS)

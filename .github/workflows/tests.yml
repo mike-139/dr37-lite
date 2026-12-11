@@ -18,9 +18,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: '3.13'
+          python-version: '3.14'
       - name: Abhaengigkeiten der Pruefreihen
-        run: pip install --require-hashes -r requirements-test.txt
+        run: pip install --require-hashes --no-deps -r requirements-test.txt
       - name: Pruefreihen
         run: python -m pytest tests -q
 
@@ -31,11 +31,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: '3.13'
+          python-version: '3.14'
       - name: pip-audit installieren
         run: pip install pip-audit==2.10.1
       - name: Schwachstellen der ausgelieferten Abhaengigkeiten (blockiert bei Fund)
         run: pip-audit -r requirements.txt --require-hashes --no-deps
       - name: Schwachstellen der Test-Umgebung (nur Hinweis, nicht ausgeliefert)
         continue-on-error: true
-        run: pip-audit -r requirements-test.txt --require-hashes --no-deps
+        run: pip-audit -r requirements-test.txt --require-hashes --no-deps --disable-pip

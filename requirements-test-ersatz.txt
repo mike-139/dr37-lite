@@ -1,0 +1,3 @@
+# Home Assistant pinnt Pillow auf einen Stand mit bekannten Luecken.
+# Fuer die Pruefreihen (nicht ausgeliefert) wird ein neuerer Stand erzwungen.
+pillow==13.0.0
