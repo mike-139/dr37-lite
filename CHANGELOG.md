@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.2.5
+
+- Neue Sensoren am Artikel: „Preisgrenze“ (wirksamer Wert, berechnet aus Zielpreis und Prozent vom Startpreis, mit Attributen zur Herkunft) sowie unter Diagnose „Zielpreis“ und „Preisverfall (Prozent)“.
+
 ## 0.2.4
 
 - Neu: Drop-Zeitfenster. Für einen Drop lässt sich ein Zeitfenster mit Beginn, Ende und kürzerem Prüfabstand (1 bis 60 Minuten) eintragen. Nur dort wird öfter geprüft; am Anfang und am Ende wird sofort geprüft.

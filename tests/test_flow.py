@@ -294,3 +294,32 @@ async def test_optionen_drop_fenster(hass, _kein_netz):
     await hass.async_block_till_done()
     c = e.runtime_data
     assert c.drop_interval == 1 and c.drop_start is not None and c.drop_end > c.drop_start
+
+
+async def test_preisgrenze_sensoren(hass, _kein_netz):
+    e = MockConfigEntry(domain=DOMAIN, title="T", unique_id="u17",
+                        data={"url": "https://shop.example.org/p/17", "name": "Siebzehn", "interval": 60,
+                              "price_limit": 250.0, "price_drop_percent": 10})
+    e.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(e.entry_id)
+    await hass.async_block_till_done()
+    grenze = hass.states.get("sensor.dr37_lite_siebzehn_price_limit")
+    ziel = hass.states.get("sensor.dr37_lite_siebzehn_target_price")
+    prozent = hass.states.get("sensor.dr37_lite_siebzehn_price_drop_percent")
+    assert grenze is not None and ziel is not None and prozent is not None
+    assert float(ziel.state) == 250.0 and float(prozent.state) == 10.0
+    start = grenze.attributes["start_price"]
+    aus_prozent = round(start * 0.9, 2)
+    assert float(grenze.state) == max(250.0, aus_prozent)
+    assert grenze.attributes["limit_from_percent"] == aus_prozent
+    assert grenze.attributes["applies"] == ("percent" if aus_prozent > 250.0 else "target_price")
+
+
+async def test_preisgrenze_ohne_einstellung(hass, _kein_netz):
+    e = MockConfigEntry(domain=DOMAIN, title="T", unique_id="u18",
+                        data={"url": "https://shop.example.org/p/18", "name": "Achtzehn", "interval": 60})
+    e.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(e.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.dr37_lite_achtzehn_price_limit").state == "unknown"
+    assert hass.states.get("sensor.dr37_lite_achtzehn_price_limit").attributes["applies"] is None

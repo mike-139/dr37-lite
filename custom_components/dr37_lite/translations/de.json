@@ -103,6 +103,15 @@
       },
       "last_check": {
         "name": "Letzte Prüfung"
+      },
+      "price_limit": {
+        "name": "Preisgrenze"
+      },
+      "target_price": {
+        "name": "Zielpreis"
+      },
+      "drop_percent": {
+        "name": "Preisverfall (Prozent)"
       }
     },
     "binary_sensor": {

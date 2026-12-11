@@ -83,6 +83,11 @@ Bedingungen und vom geltenden Recht ab, und das entscheidest du.
   einen Abruf ab (zum Beispiel HTTP 429), ruft die Integration diese Webseite für
   die Dauer der Pause nicht mehr ab (Angabe der Webseite, sonst 30 Minuten). Der
   Status zeigt dann „Blockiert“ mit der restlichen Pause.
+* **Preisgrenze als Sensor:** Am Artikel zeigt der Sensor „Preisgrenze“ den wirksamen Wert in EUR
+  (das Maximum aus Zielpreis und dem Preis, der sich aus der Prozentangabe vom Startpreis ergibt).
+  Die Attribute nennen Startpreis, Zielpreis, Prozent, den aus Prozent berechneten Preis und
+  welche der beiden Angaben gerade gilt. Unter „Diagnose“ stehen außerdem „Zielpreis“ und
+  „Preisverfall (Prozent)“. Geändert werden sie unter *Konfigurieren*.
 * **Drop-Zeitfenster:** Für einen Drop (Start zu einer bestimmten Zeit) kannst du beim Anlegen
   oder unter *Konfigurieren* ein Zeitfenster mit Beginn, Ende und einem kürzeren Abstand
   (1 bis 60 Minuten) eintragen. Nur dort wird öfter geprüft, danach gilt wieder der normale

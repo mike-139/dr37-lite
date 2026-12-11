@@ -103,6 +103,15 @@
       },
       "last_check": {
         "name": "Last check"
+      },
+      "price_limit": {
+        "name": "Price limit"
+      },
+      "target_price": {
+        "name": "Target price"
+      },
+      "drop_percent": {
+        "name": "Price drop (percent)"
       }
     },
     "binary_sensor": {
