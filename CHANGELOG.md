@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.3.2
+
+- „Verfügbar“ zeigt jetzt „Ja“ und „Nein“ statt „Ein“ und „Aus“ (englisch „Yes“ und „No“). Der interne Zustand bleibt `on` und `off`, Automationen und Verlauf ändern sich nicht.
+
 ## 0.3.1
 
 - Fehlerbehebung: Wurde am Gerät eine Einstellung geändert (zum Beispiel die Preisgrenze), startete der Zeitgeber für die nächste Prüfung neu und die Prüfung verschob sich. Jetzt wird er nur noch neu gestartet, wenn sich der Prüfabstand wirklich ändert.

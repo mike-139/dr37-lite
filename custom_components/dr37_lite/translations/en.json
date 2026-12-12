@@ -105,7 +105,11 @@
     },
     "binary_sensor": {
       "available": {
-        "name": "Available"
+        "name": "Available",
+        "state": {
+          "on": "Yes",
+          "off": "No"
+        }
       }
     },
     "button": {
