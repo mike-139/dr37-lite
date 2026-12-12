@@ -23,9 +23,10 @@ def _aktivieren(enable_custom_integrations):
 @pytest.fixture(autouse=True)
 def _kein_netz():
     """Kein Netz und kein DNS: Abruf und Adresspruefung ersetzen."""
-    holen = {"abruf": fetch.Abruf(fetch.OK, html=SEITE, status=200)}
+    holen = {"abruf": fetch.Abruf(fetch.OK, html=SEITE, status=200), "n": 0}
 
     async def _holen(_hass, _url):
+        holen["n"] += 1
         return holen["abruf"]
     with patch("custom_components.dr37_lite.fetch.holen", _holen), \
          patch("custom_components.dr37_lite.config_flow.fetch.holen", _holen), \
@@ -56,7 +57,7 @@ async def test_flow_erfolg(hass):
     assert hass.states.get("sensor.dr37_lite_grafikkarte_x_lowest_price").state == "299.0"
     assert hass.states.get("sensor.dr37_lite_grafikkarte_x_source").state == "ok"
     assert hass.states.get("button.dr37_lite_grafikkarte_x_check_now") is not None
-    assert hass.states.get("sensor.dr37_lite_grafikkarte_x_check_interval").state == "60"
+    assert float(hass.states.get("number.dr37_lite_grafikkarte_x_check_interval").state) == 60
 
 
 async def test_flow_fehler(hass, _kein_netz):
@@ -197,10 +198,25 @@ async def test_anzeige_in_home_assistant(hass, _kein_netz):
     await e.runtime_data.async_refresh()
     await hass.async_block_till_done()
     n = pn._async_get_or_create_notifications(hass)
-    assert f"dr37_lite_{e.entry_id}_price_drop" in n and f"dr37_lite_{e.entry_id}_below_limit" in n
-    inhalt = n[f"dr37_lite_{e.entry_id}_price_drop"]
+    assert f"dr37_lite_{e.entry_id}_below_limit" in n
+    assert f"dr37_lite_{e.entry_id}_price_drop" not in n            # mit Preisgrenze keine normale Preissenkung
+    inhalt = n[f"dr37_lite_{e.entry_id}_below_limit"]
     assert "Elf" in inhalt["title"] and "(https://shop.example.org/p/11)" in inhalt["message"]
     await hass.services.async_call(DOMAIN, "test_notification", blocking=True)   # zaehlt als eingestellt
+
+
+async def test_anzeige_ohne_grenze_zeigt_preissenkung(hass, _kein_netz):
+    from homeassistant.components import persistent_notification as pn
+    e = MockConfigEntry(domain=DOMAIN, title="T", unique_id="u11b",
+                        data={"url": "https://shop.example.org/p/11b", "name": "Elfb", "interval": 60,
+                              "persistent_notification": True})
+    e.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(e.entry_id)
+    await hass.async_block_till_done()
+    _kein_netz["abruf"] = fetch.Abruf(fetch.OK, html=SEITE.replace("299.00", "240.00"), status=200)
+    await e.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    assert f"dr37_lite_{e.entry_id}_price_drop" in pn._async_get_or_create_notifications(hass)
 
 
 async def test_optionen_speichern_anzeige(hass, _kein_netz):
@@ -219,43 +235,70 @@ async def test_optionen_speichern_anzeige(hass, _kein_netz):
 
 
 def _fenster(minuten_ab_jetzt_start, minuten_ab_jetzt_ende):
+    """(Datum, Beginn, Ende) in lokaler Zeit, wie der Dialog sie liefert."""
     from datetime import timedelta
     from homeassistant.util import dt as dt_util
     j = dt_util.now()
-    f = "%Y-%m-%d %H:%M:%S"
-    return ((j + timedelta(minutes=minuten_ab_jetzt_start)).strftime(f),
-            (j + timedelta(minutes=minuten_ab_jetzt_ende)).strftime(f))
+    a, b = j + timedelta(minutes=minuten_ab_jetzt_start), j + timedelta(minutes=minuten_ab_jetzt_ende)
+    return a.strftime("%Y-%m-%d"), a.strftime("%H:%M:%S"), b.strftime("%H:%M:%S")
 
 
-async def test_drop_zeitfenster_stellt_abstand_um(hass, _kein_netz, freezer):
+async def _tick(hass, freezer, **dauer):
     from datetime import timedelta
     from homeassistant.util import dt as dt_util
     from pytest_homeassistant_custom_component.common import async_fire_time_changed
-    start, ende = _fenster(10, 20)
+    freezer.tick(timedelta(**dauer))
+    async_fire_time_changed(hass, dt_util.utcnow())
+    await hass.async_block_till_done()
+
+
+async def test_drop_zeitfenster_mit_datum_einmalig(hass, _kein_netz, freezer):
+    from datetime import timedelta
+    datum, start, ende = _fenster(10, 20)
     e = MockConfigEntry(domain=DOMAIN, title="T", unique_id="u13",
                         data={"url": "https://shop.example.org/p/13", "name": "Dreizehn", "interval": 60,
-                              "drop_start": start, "drop_end": ende, "drop_interval": 2})
+                              "drop_date": datum, "drop_start": start, "drop_end": ende, "drop_interval": 2})
     e.add_to_hass(hass)
     assert await hass.config_entries.async_setup(e.entry_id)
     await hass.async_block_till_done()
     c = e.runtime_data
     assert c.update_interval == timedelta(minutes=60)               # vor dem Fenster normal
-    freezer.tick(timedelta(minutes=11))
-    async_fire_time_changed(hass, dt_util.utcnow())
-    await hass.async_block_till_done()
+    await _tick(hass, freezer, minutes=11)
     assert c.update_interval == timedelta(minutes=2)                # im Fenster kurz
-    freezer.tick(timedelta(minutes=10))
-    async_fire_time_changed(hass, dt_util.utcnow())
-    await hass.async_block_till_done()
+    await _tick(hass, freezer, minutes=10)
     assert c.update_interval == timedelta(minutes=60)               # danach wieder normal
+    await _tick(hass, freezer, hours=24, minutes=1)                 # am naechsten Tag nicht erneut
+    assert c.update_interval == timedelta(minutes=60)
+    assert c.naechste_grenze(__import__("homeassistant.util.dt", fromlist=["utcnow"]).utcnow()) is None
+
+
+async def test_drop_zeitfenster_taeglich_ohne_datum(hass, _kein_netz, freezer):
+    from datetime import timedelta
+    _datum, start, ende = _fenster(10, 20)
+    e = MockConfigEntry(domain=DOMAIN, title="T", unique_id="u13b",
+                        data={"url": "https://shop.example.org/p/13b", "name": "Dreizehnb", "interval": 60,
+                              "drop_start": start, "drop_end": ende, "drop_interval": 2})
+    e.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(e.entry_id)
+    await hass.async_block_till_done()
+    c = e.runtime_data
+    assert c.update_interval == timedelta(minutes=60)
+    await _tick(hass, freezer, minutes=11)
+    assert c.update_interval == timedelta(minutes=2)
+    await _tick(hass, freezer, minutes=10)
+    assert c.update_interval == timedelta(minutes=60)
+    await _tick(hass, freezer, hours=23, minutes=50)                # naechster Tag, mitten im Fenster
+    assert c.update_interval == timedelta(minutes=2)
+    await _tick(hass, freezer, minutes=10)
+    assert c.update_interval == timedelta(minutes=60)
 
 
 async def test_start_mitten_im_fenster_und_nie_laenger_als_normal(hass, _kein_netz):
     from datetime import timedelta
-    start, ende = _fenster(-5, 30)
+    datum, start, ende = _fenster(-5, 30)
     e = MockConfigEntry(domain=DOMAIN, title="T", unique_id="u14",
                         data={"url": "https://shop.example.org/p/14", "name": "Vierzehn", "interval": 1,
-                              "drop_start": start, "drop_end": ende, "drop_interval": 5})
+                              "drop_date": datum, "drop_start": start, "drop_end": ende, "drop_interval": 5})
     e.add_to_hass(hass)
     assert await hass.config_entries.async_setup(e.entry_id)
     await hass.async_block_till_done()
@@ -263,23 +306,30 @@ async def test_start_mitten_im_fenster_und_nie_laenger_als_normal(hass, _kein_ne
 
 
 async def test_drop_fenster_pruefung_im_dialog(hass, _kein_netz):
-    start, ende = _fenster(10, 20)
+    _datum, start, ende = _fenster(10, 20)
     r = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
-    r = await hass.config_entries.flow.async_configure(r["flow_id"], {
-        "url": "https://shop.example.org/p/15", "interval": 1, "agb_ok": True, "drop_start": start})
+    basis = {"url": "https://shop.example.org/p/15", "interval": 1, "agb_ok": True}
+    r = await hass.config_entries.flow.async_configure(r["flow_id"], {**basis, "drop_start": start})
     assert r["errors"]["base"] == "drop_window_incomplete"
-    r = await hass.config_entries.flow.async_configure(r["flow_id"], {
-        "url": "https://shop.example.org/p/15", "interval": 1, "agb_ok": True,
-        "drop_start": ende, "drop_end": start})
-    assert r["errors"]["base"] == "drop_window_order"
-    r = await hass.config_entries.flow.async_configure(r["flow_id"], {
-        "url": "https://shop.example.org/p/15", "interval": 1, "agb_ok": True,
-        "drop_start": start, "drop_end": ende, "drop_interval": 2})
+    r = await hass.config_entries.flow.async_configure(r["flow_id"], {**basis, "drop_date": "2030-01-01"})
+    assert r["errors"]["base"] == "drop_window_incomplete"           # Datum allein genuegt nicht
+    r = await hass.config_entries.flow.async_configure(
+        r["flow_id"], {**basis, "drop_start": start, "drop_end": start})
+    assert r["errors"]["base"] == "drop_window_order"                # gleiche Uhrzeit
+    r = await hass.config_entries.flow.async_configure(              # Ende vor Beginn: ueber Mitternacht, erlaubt
+        r["flow_id"], {**basis, "drop_start": ende, "drop_end": start, "drop_interval": 2})
     assert r["type"] is FlowResultType.FORM and r["step_id"] == "confirm"
 
 
+async def test_dialog_taegliches_fenster_wird_gespeichert(hass, _kein_netz):
+    r = await _start(hass, drop_start="10:00:00", drop_end="12:00:00", drop_interval=3)
+    r = await hass.config_entries.flow.async_configure(r["flow_id"], {})
+    assert r["data"]["drop_start"] == "10:00:00" and r["data"]["drop_end"] == "12:00:00"
+    assert r["data"]["drop_date"] is None and "price_drop_percent" not in r["data"]
+
+
 async def test_optionen_drop_fenster(hass, _kein_netz):
-    start, ende = _fenster(10, 20)
+    datum, start, ende = _fenster(10, 20)
     e = MockConfigEntry(domain=DOMAIN, title="T", unique_id="u16",
                         data={"url": "https://shop.example.org/p/16", "name": "Sechzehn", "interval": 60})
     e.add_to_hass(hass)
@@ -289,30 +339,72 @@ async def test_optionen_drop_fenster(hass, _kein_netz):
     r = await hass.config_entries.options.async_configure(r["flow_id"], {"interval": 60, "drop_end": ende})
     assert r["type"] is FlowResultType.FORM and r["errors"]["base"] == "drop_window_incomplete"
     r = await hass.config_entries.options.async_configure(
-        r["flow_id"], {"interval": 60, "drop_start": start, "drop_end": ende, "drop_interval": 1})
+        r["flow_id"], {"interval": 60, "drop_start": start, "drop_end": ende, "drop_date": datum,
+                       "drop_interval": 1})
     assert r["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     c = e.runtime_data
-    assert c.drop_interval == 1 and c.drop_start is not None and c.drop_end > c.drop_start
+    assert c.drop_interval == 1 and c.naechste_grenze(__import__("homeassistant.util.dt", fromlist=["utcnow"]).utcnow())
 
 
-async def test_preisgrenze_sensoren(hass, _kein_netz):
+async def test_zahlenfelder_und_schalter_ohne_neuladen(hass, _kein_netz):
+    from datetime import timedelta
     e = MockConfigEntry(domain=DOMAIN, title="T", unique_id="u17",
                         data={"url": "https://shop.example.org/p/17", "name": "Siebzehn", "interval": 60,
-                              "price_limit": 250.0, "price_drop_percent": 10})
+                              "price_limit": 250.0})
     e.add_to_hass(hass)
     assert await hass.config_entries.async_setup(e.entry_id)
     await hass.async_block_till_done()
-    grenze = hass.states.get("sensor.dr37_lite_siebzehn_price_limit")
-    ziel = hass.states.get("sensor.dr37_lite_siebzehn_target_price")
-    prozent = hass.states.get("sensor.dr37_lite_siebzehn_price_drop_percent")
-    assert grenze is not None and ziel is not None and prozent is not None
-    assert float(ziel.state) == 250.0 and float(prozent.state) == 10.0
-    start = grenze.attributes["start_price"]
-    aus_prozent = round(start * 0.9, 2)
-    assert float(grenze.state) == max(250.0, aus_prozent)
-    assert grenze.attributes["limit_from_percent"] == aus_prozent
-    assert grenze.attributes["applies"] == ("percent" if aus_prozent > 250.0 else "target_price")
+    c = e.runtime_data
+    grenze = "number.dr37_lite_siebzehn_price_limit"
+    abstand = "number.dr37_lite_siebzehn_check_interval"
+    schalter = "switch.dr37_lite_siebzehn_also_show_in_home_assistant_under_notifications"
+    assert float(hass.states.get(grenze).state) == 250.0
+    assert float(hass.states.get(abstand).state) == 60
+    assert hass.states.get(schalter).state == "off"
+    abrufe = _kein_netz["n"]
+
+    await hass.services.async_call("number", "set_value", {"entity_id": grenze, "value": 199.5}, blocking=True)
+    await hass.services.async_call("number", "set_value", {"entity_id": abstand, "value": 15}, blocking=True)
+    await hass.services.async_call("switch", "turn_on", {"entity_id": schalter}, blocking=True)
+    await hass.async_block_till_done()
+
+    assert e.runtime_data is c                                   # nicht neu geladen
+    assert _kein_netz["n"] == abrufe                             # kein neuer Abruf
+    assert c.limit == 199.5 and c.normal_interval == 15 and c.persistent is True
+    assert c.update_interval == timedelta(minutes=15)            # Abstand sofort umgestellt
+    assert float(hass.states.get(grenze).state) == 199.5
+    assert float(hass.states.get(abstand).state) == 15
+    assert hass.states.get(schalter).state == "on"
+    assert e.options["price_limit"] == 199.5 and e.options["interval"] == 15
+
+    await hass.services.async_call("number", "set_value", {"entity_id": grenze, "value": 0}, blocking=True)
+    await hass.async_block_till_done()
+    assert c.limit is None and float(hass.states.get(grenze).state) == 0
+    assert e.runtime_data is c and _kein_netz["n"] == abrufe
+
+    # eine Aenderung im Dialog laedt dagegen weiter neu
+    r = await hass.config_entries.options.async_init(e.entry_id)
+    r = await hass.config_entries.options.async_configure(r["flow_id"], {"interval": 30})
+    await hass.async_block_till_done()
+    assert e.runtime_data is not c and e.runtime_data.normal_interval == 30
+
+
+async def test_gleicher_wert_blockiert_spaetere_dialogaenderung_nicht(hass, _kein_netz):
+    e = MockConfigEntry(domain=DOMAIN, title="T", unique_id="u17b",
+                        data={"url": "https://shop.example.org/p/17b", "name": "Siebzehnb", "interval": 60})
+    e.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(e.entry_id)
+    await hass.async_block_till_done()
+    c = e.runtime_data
+    await hass.services.async_call("number", "set_value", {
+        "entity_id": "number.dr37_lite_siebzehnb_check_interval", "value": 60}, blocking=True)
+    await hass.async_block_till_done()
+    assert c.eigene_aenderung is False
+    r = await hass.config_entries.options.async_init(e.entry_id)
+    await hass.config_entries.options.async_configure(r["flow_id"], {"interval": 30})
+    await hass.async_block_till_done()
+    assert e.runtime_data is not c
 
 
 async def test_preisgrenze_ohne_einstellung(hass, _kein_netz):
@@ -321,5 +413,28 @@ async def test_preisgrenze_ohne_einstellung(hass, _kein_netz):
     e.add_to_hass(hass)
     assert await hass.config_entries.async_setup(e.entry_id)
     await hass.async_block_till_done()
-    assert hass.states.get("sensor.dr37_lite_achtzehn_price_limit").state == "unknown"
-    assert hass.states.get("sensor.dr37_lite_achtzehn_price_limit").attributes["applies"] is None
+    assert float(hass.states.get("number.dr37_lite_achtzehn_price_limit").state) == 0
+    assert e.runtime_data.limit is None
+
+
+async def test_alte_sensoren_und_einstellungen_werden_umgebaut(hass, _kein_netz):
+    from homeassistant.helpers import entity_registry as er
+    e = MockConfigEntry(
+        domain=DOMAIN, title="T", unique_id="u19",
+        data={"url": "https://shop.example.org/p/19", "name": "Neunzehn", "interval": 60,
+              "price_limit": 40.0, "price_drop_percent": 10.0,
+              "drop_start": "2026-12-15 10:00:00", "drop_end": "2026-12-15 12:30:00", "drop_interval": 2})
+    e.add_to_hass(hass)
+    reg = er.async_get(hass)
+    for schluessel in ("price_limit", "interval", "target_price", "drop_percent"):
+        reg.async_get_or_create("sensor", DOMAIN, f"{e.entry_id}_{schluessel}", config_entry=e)
+    reg.async_get_or_create("sensor", DOMAIN, f"{e.entry_id}_price", config_entry=e)
+    assert await hass.config_entries.async_setup(e.entry_id)
+    await hass.async_block_till_done()
+    for schluessel in ("price_limit", "interval", "target_price", "drop_percent"):
+        assert reg.async_get_entity_id("sensor", DOMAIN, f"{e.entry_id}_{schluessel}") is None
+    assert reg.async_get_entity_id("sensor", DOMAIN, f"{e.entry_id}_price") is not None
+    assert "price_drop_percent" not in e.data and e.data["price_limit"] == 40.0
+    assert e.data["drop_date"] == "2026-12-15"
+    assert e.data["drop_start"] == "10:00:00" and e.data["drop_end"] == "12:30:00"
+    assert e.runtime_data.limit == 40.0

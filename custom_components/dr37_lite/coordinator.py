@@ -3,18 +3,19 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
 from decimal import Decimal
 from typing import Any, Optional
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
 from . import benachrichtigung, drossel, fetch, parser
 from .const import (
+    CONF_DROP_DATE,
     CONF_DROP_END,
     CONF_DROP_INTERVAL,
     CONF_DROP_START,
@@ -22,7 +23,6 @@ from .const import (
     CONF_LIMIT,
     CONF_NAME,
     CONF_NOTIFY,
-    CONF_PERCENT,
     CONF_PERSISTENT,
     CONF_URL,
     DEFAULT_CURRENCY,
@@ -56,7 +56,6 @@ class ItemData:
     title: Optional[str] = None
     lowest: Optional[float] = None
     lowest_at: Optional[str] = None
-    start_price: Optional[float] = None   # Preis bei Beobachtungsbeginn (erste lesbare Messung)
     status: str = STATUS_NEW
     detail: str = ""
     checked_at: Optional[str] = None
@@ -67,12 +66,50 @@ def _to_float(value: Optional[Decimal]) -> Optional[float]:
     return float(value) if value is not None else None
 
 
-def fenster_zeit(wert: Any) -> Optional[datetime]:
-    """Zeitangabe aus dem Einstellungsdialog (lokale Zeit) als UTC-Zeitpunkt, sonst None."""
+def _uhrzeit(wert: Any) -> Optional[time]:
     if not wert:
         return None
-    t = dt_util.parse_datetime(str(wert))
-    return dt_util.as_utc(t) if t else None
+    return dt_util.parse_time(str(wert))
+
+
+def fenster_liste(start: Any, ende: Any, datum: Any, jetzt: datetime) -> list[tuple[datetime, datetime]]:
+    """Zeitfenster als UTC-Paare (Beginn, Ende).
+
+    Mit Datum gibt es genau ein Fenster, ohne Datum eines je Tag (gestern, heute, morgen).
+    Liegt das Ende vor dem Beginn, reicht das Fenster bis zum Folgetag (ueber Mitternacht).
+    """
+    a, b = _uhrzeit(start), _uhrzeit(ende)
+    if a is None or b is None or a == b:
+        return []
+    if datum:
+        tag = dt_util.parse_date(str(datum))
+        if tag is None:
+            return []
+        tage = [tag]
+    else:
+        heute = dt_util.as_local(jetzt).date()
+        tage = [heute + timedelta(days=i) for i in (-1, 0, 1)]
+    zone = dt_util.DEFAULT_TIME_ZONE
+    ergebnis = []
+    for tag in tage:
+        von = datetime.combine(tag, a, tzinfo=zone)
+        bis = datetime.combine(tag if b > a else tag + timedelta(days=1), b, tzinfo=zone)
+        ergebnis.append((dt_util.as_utc(von), dt_util.as_utc(bis)))
+    return ergebnis
+
+
+def meldungsarten(arten: list[str], limit: Optional[float]) -> list[str]:
+    """Welche Ereignisse als Nachricht gesendet werden (das Ereignis auf dem Bus gibt es immer).
+
+    Mit Preisgrenze keine Meldung bei normaler Preissenkung; wird ein Artikel lieferbar und liegt
+    schon auf oder unter der Grenze, genuegt die Meldung zur Preisgrenze.
+    """
+    if limit is None:
+        return list(arten)
+    rest = [a for a in arten if a != EVENT_PRICE_DROP]
+    if EVENT_BELOW_LIMIT in rest:
+        rest = [a for a in rest if a != EVENT_BACK_IN_STOCK]
+    return rest
 
 
 def bewerte(vorher: ItemData | None, neu: ItemData, limit: Optional[float]) -> list[str]:
@@ -107,6 +144,7 @@ class Dr37LiteCoordinator(DataUpdateCoordinator[ItemData]):
         self._store: Store = Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}")
         self.data = ItemData()
         self._loaded = False
+        self.eigene_aenderung = False
 
     @property
     def url(self) -> str:
@@ -130,14 +168,6 @@ class Dr37LiteCoordinator(DataUpdateCoordinator[ItemData]):
         return o[key] if key in o else d.get(key)
 
     @property
-    def drop_start(self) -> Optional[datetime]:
-        return fenster_zeit(self._opt(CONF_DROP_START))
-
-    @property
-    def drop_end(self) -> Optional[datetime]:
-        return fenster_zeit(self._opt(CONF_DROP_END))
-
-    @property
     def drop_interval(self) -> int:
         v = self._opt(CONF_DROP_INTERVAL)
         return int(v) if v else DEFAULT_DROP_INTERVAL
@@ -147,12 +177,21 @@ class Dr37LiteCoordinator(DataUpdateCoordinator[ItemData]):
         v = self._opt(CONF_INTERVAL)
         return int(v) if v else DEFAULT_INTERVAL
 
+    def _fenster(self, jetzt: datetime) -> list[tuple[datetime, datetime]]:
+        return fenster_liste(self._opt(CONF_DROP_START), self._opt(CONF_DROP_END),
+                             self._opt(CONF_DROP_DATE), jetzt)
+
     def abstand_jetzt(self) -> timedelta:
         """Normaler Pruefabstand, im eingestellten Drop-Zeitfenster der kuerzere."""
-        a, b = self.drop_start, self.drop_end
-        if a and b and a <= dt_util.utcnow() < b:
+        jetzt = dt_util.utcnow()
+        if any(a <= jetzt < b for a, b in self._fenster(jetzt)):
             return timedelta(minutes=min(self.drop_interval, self.normal_interval))
         return timedelta(minutes=self.normal_interval)
+
+    def naechste_grenze(self, jetzt: datetime) -> Optional[datetime]:
+        """Naechster Beginn oder Ende eines Zeitfensters nach jetzt."""
+        zeiten = [t for fenster in self._fenster(jetzt) for t in fenster if t > jetzt]
+        return min(zeiten) if zeiten else None
 
     @property
     def persistent(self) -> bool:
@@ -166,23 +205,23 @@ class Dr37LiteCoordinator(DataUpdateCoordinator[ItemData]):
         return float(v) if v not in (None, "", 0) else None
 
     @property
-    def percent(self) -> Optional[float]:
-        o, d = self.config_entry.options, self.config_entry.data
-        v = o[CONF_PERCENT] if CONF_PERCENT in o else d.get(CONF_PERCENT)
-        return float(v) if v not in (None, "", 0) else None
-
-    def grenze(self, start_price: Optional[float]) -> Optional[float]:
-        """Wirksame Preisgrenze: Zielpreis oder Prozent unter dem Startpreis, es gilt die hoehere (zuerst erreichte)."""
-        kandidaten = []
-        if self.target_price is not None:
-            kandidaten.append(self.target_price)
-        if self.percent is not None and start_price is not None:
-            kandidaten.append(round(start_price * (1 - self.percent / 100), 2))
-        return max(kandidaten) if kandidaten else None
-
-    @property
     def limit(self) -> Optional[float]:
-        return self.grenze(self.data.start_price)
+        return self.target_price
+
+    async def async_setze(self, **werte: Any) -> None:
+        """Einstellung von einer Entitaet uebernehmen, ohne den Artikel neu zu laden und ohne Abruf."""
+        e = self.config_entry
+        self.eigene_aenderung = True
+        if not self.hass.config_entries.async_update_entry(e, options={**e.options, **werte}):
+            self.eigene_aenderung = False
+        self.angewendet()
+
+    @callback
+    def angewendet(self) -> None:
+        """Geaenderte Werte uebernehmen: neuer Abstand ab jetzt, Entitaeten aktualisieren."""
+        self.update_interval = self.abstand_jetzt()
+        self._schedule_refresh()
+        self.async_update_listeners()
 
     async def async_load(self) -> None:
         """Letzten Zustand laden, damit ein Neustart keine falschen Ereignisse ausloest."""
@@ -232,20 +271,21 @@ class Dr37LiteCoordinator(DataUpdateCoordinator[ItemData]):
                     neu.currency = m.waehrung
                 if m.titel:
                     neu.title = m.titel
-                if neu.start_price is None and neu.price is not None:
-                    neu.start_price = neu.price
                 if neu.price is not None and (neu.lowest is None or neu.price < neu.lowest):
                     neu.lowest, neu.lowest_at = neu.price, jetzt
 
         if neu.status == STATUS_OK:
-            for art in bewerte(alt, neu, self.grenze(neu.start_price)):
+            arten = bewerte(alt, neu, self.limit)
+            melden = meldungsarten(arten, self.limit)
+            for art in arten:
                 daten = {
                     "type": art, "entry_id": self.config_entry.entry_id, "name": self.item_name,
                     "url": self.url, "price": neu.price, "previous_price": alt.price,
-                    "available": neu.available, "currency": neu.currency, "limit": self.grenze(neu.start_price),
-                    "start_price": neu.start_price,
+                    "available": neu.available, "currency": neu.currency, "limit": self.limit,
                 }
                 self.hass.bus.async_fire(EVENT, daten)
+                if art not in melden:
+                    continue
                 for dienst in self.notify_services:
                     await benachrichtigung.senden(self.hass, dienst, art, daten)
                 if self.persistent:

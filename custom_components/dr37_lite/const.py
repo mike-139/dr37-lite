@@ -8,9 +8,10 @@ CONF_INTERVAL = "interval"      # Minuten
 CONF_LIMIT = "price_limit"
 CONF_AGB = "agb_ok"
 CONF_NOTIFY = "notify_service"
-CONF_PERCENT = "price_drop_percent"
-CONF_DROP_START = "drop_start"        # Beginn des Drop-Zeitfensters (lokale Zeit)
-CONF_DROP_END = "drop_end"
+CONF_DROP_START = "drop_start"        # Uhrzeit, ab der das Drop-Zeitfenster gilt (lokale Zeit)
+CONF_DROP_END = "drop_end"            # Uhrzeit, zu der es endet
+CONF_DROP_DATE = "drop_date"          # optional: nur an diesem Tag, sonst taeglich
+CONF_PERCENT = "price_drop_percent"   # nur noch zum Aufraeumen alter Eintraege
 CONF_DROP_INTERVAL = "drop_interval"    # Minuten im Zeitfenster
 CONF_PERSISTENT = "persistent_notification"   # Meldung auch in Home Assistant anzeigen
 

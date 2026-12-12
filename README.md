@@ -51,49 +51,53 @@ Bedingungen und vom geltenden Recht ab, und das entscheidest du.
 
 ## Was sie kann
 
-* Eine Adresse eintragen: Name, Prüfabstand und optional eine Preisgrenze. Beim
+* Eine Adresse eintragen: Name, Prüfabstand und optional eine Preisgrenze in Euro. Beim
   Einrichten wird die Seite einmal abgerufen und du siehst, was gefunden wurde.
 * Pro Artikel ein Gerät mit
   * **Preis** (Währung aus der Seite),
   * **Tiefstpreis** seit Beobachtungsbeginn,
   * **Verfügbar** (an/aus),
   * **Quelle** (In Ordnung, Blockiert, Nicht lesbar, Abruf fehlgeschlagen, …),
-  * Knopf **Jetzt prüfen**.
+  * Knopf **Jetzt prüfen**,
+  * Einstellungen direkt auf der Geräteseite: **Preisgrenze** (Zahlenfeld, 0 = keine Grenze), **Prüfabstand**
+    (Zahlenfeld) und ein Schalter für die Anzeige in Home Assistant.
 * Ereignisse `dr37_lite_event` mit `type`:
   * `price_drop` – der Preis ist gesunken,
   * `back_in_stock` / `out_of_stock` – Verfügbarkeit hat gewechselt,
   * `below_limit` – die Preisgrenze wurde erreicht oder unterschritten (und der Artikel ist nicht ausverkauft).
 * **Benachrichtigung ohne Automation:** Beim Einrichten oder unter *Konfigurieren*
   wählst du bei „Benachrichtigen über“ einen vorhandenen Benachrichtigungsdienst
-  (zum Beispiel dein Handy, `mobile_app_…`); mehrere sind möglich, etwa dein Handy und das deiner Frau. Bei Preissenkung, Preisgrenze, wieder
+  (zum Beispiel dein Handy, `mobile_app_…`); mehrere sind möglich, etwa dein Handy und das deiner Frau. Bei Preissenkung (nur ohne Preisgrenze), Preisgrenze erreicht, wieder
   verfügbar und ausverkauft sendet die Integration dann selbst eine Nachricht mit
   Titel, Preisen und Adresse. Bei Diensten der Home-Assistant-App (`mobile_app_…`) öffnet
   das Tippen auf die Meldung direkt die Artikelseite. Leer lassen, wenn du nur Ereignisse oder eigene
   Automationen nutzen willst.
-* **Anzeige in Home Assistant:** Mit „In Home Assistant anzeigen“ erscheint jede Meldung zusätzlich
+* **Anzeige in Home Assistant:** Mit „Zusätzlich in Home Assistant unter Benachrichtigungen anzeigen“ erscheint jede Meldung zusätzlich
   unter *Benachrichtigungen* in der Seitenleiste und bleibt dort, bis du sie wegklickst. Pro Artikel
   und Meldungsart steht nur die neueste. Funktioniert auch ohne gewählten Benachrichtigungsdienst.
-* **Preisgrenze als Zielpreis oder Prozent:** Du kannst einen Zielpreis eintragen,
-  einen Prozentwert unter dem Preis bei Beobachtungsbeginn (der Preis, den du beim
-  Anlegen siehst) oder beides. Es gilt, was zuerst erreicht wird. Das Ereignis
-  `below_limit` kommt nur beim Unterschreiten und erst wieder, nachdem der Preis
-  die Grenze zwischendurch überschritten hat.
+* **Preisgrenze:** Du trägst einen Preis in Euro ein. Ist eine Preisgrenze gesetzt, gibt es
+  keine Meldung bei normalen Preissenkungen, sondern nur, wenn der Preis die Grenze erreicht oder
+  unterschreitet (und der Artikel nicht ausverkauft ist). Weiter gemeldet werden „wieder verfügbar“
+  und „ausverkauft“; ist der Artikel wieder lieferbar und der Preis schon unter der Grenze, kommt nur
+  die Meldung zur Preisgrenze. Das Ereignis `below_limit` kommt nur beim Unterschreiten und erst
+  wieder, nachdem der Preis die Grenze zwischendurch überschritten hat. Die Ereignisse
+  `dr37_lite_event` für eigene Automationen gibt es weiterhin für jede Art, auch `price_drop`.
+  Ohne Preisgrenze wird wie bisher jede Preissenkung gemeldet.
 * **Rücksicht auf Webseiten:** Abrufe an dieselbe Webseite laufen nacheinander mit
   mindestens 10 Sekunden Abstand, auch bei vielen Artikeln. Lehnt eine Webseite
   einen Abruf ab (zum Beispiel HTTP 429), ruft die Integration diese Webseite für
   die Dauer der Pause nicht mehr ab (Angabe der Webseite, sonst 30 Minuten). Der
   Status zeigt dann „Blockiert“ mit der restlichen Pause.
-* **Preisgrenze als Sensor:** Am Artikel zeigt der Sensor „Preisgrenze“ den wirksamen Wert in EUR
-  (das Maximum aus Zielpreis und dem Preis, der sich aus der Prozentangabe vom Startpreis ergibt).
-  Die Attribute nennen Startpreis, Zielpreis, Prozent, den aus Prozent berechneten Preis und
-  welche der beiden Angaben gerade gilt. Unter „Diagnose“ stehen außerdem „Zielpreis“ und
-  „Preisverfall (Prozent)“. Geändert werden sie unter *Konfigurieren*.
 * **Drop-Zeitfenster:** Für einen Drop (Start zu einer bestimmten Zeit) kannst du beim Anlegen
-  oder unter *Konfigurieren* ein Zeitfenster mit Beginn, Ende und einem kürzeren Abstand
-  (1 bis 60 Minuten) eintragen. Nur dort wird öfter geprüft, danach gilt wieder der normale
-  Abstand. Am Anfang und am Ende des Fensters wird sofort geprüft. Das belastet die Webseite
-  viel weniger als dauerhaft kurze Abstände; die Pause nach einer Ablehnung gilt auch im Fenster.
-  Der Sensor „Prüfabstand“ zeigt den gerade gültigen Abstand.
+  oder unter *Konfigurieren* ein Zeitfenster mit Beginn und Ende (Uhrzeit, deine Ortszeit) und einem
+  kürzeren Abstand (1 bis 60 Minuten) eintragen. Ohne Datum gilt das Fenster jeden Tag, mit Datum nur an
+  diesem Tag. Liegt das Ende vor dem Beginn, reicht es über Mitternacht. Nur im Fenster wird öfter geprüft,
+  danach gilt wieder der normale Abstand. Am Anfang und am Ende des Fensters wird sofort geprüft. Das
+  belastet die Webseite viel weniger als dauerhaft kurze Abstände; die Pause nach einer Ablehnung gilt auch im Fenster.
+* **Einstellungen auf der Geräteseite:** Preisgrenze, Prüfabstand und die Anzeige in Home Assistant lassen sich
+  direkt am Gerät ändern (Bereich „Konfiguration“). Die Änderung gilt sofort, ohne Neuladen und ohne
+  zusätzlichen Abruf. Der neue Prüfabstand läuft ab dem Zeitpunkt der Änderung. Alles Weitere (Benachrichtigungsdienste,
+  Drop-Zeitfenster) steht unter *Konfigurieren*.
 * **Alle jetzt prüfen:** Die Aktion `dr37_lite.check_all` ruft alle Artikel sofort
   ab. Du kannst sie als Knopf im Dashboard (Tippen-Aktion) oder in einem Skript
   nutzen. Die Pause nach einer Ablehnung bleibt dabei bestehen.

@@ -1,5 +1,16 @@
 # Änderungen
 
+## 0.3.0
+
+Achtung, einige Entitäten ändern sich (siehe unten).
+
+- Die Prozent-Funktion entfällt. Es gibt nur noch die Preisgrenze als Preis in Euro. Ein gespeicherter Prozentwert wird beim Start entfernt; wer nur Prozent eingestellt hatte, hat danach keine Preisgrenze mehr.
+- Ist eine Preisgrenze gesetzt, kommen keine Meldungen mehr bei normalen Preissenkungen, sondern nur noch bei Erreichen der Preisgrenze sowie „wieder verfügbar“ und „ausverkauft“. Ist ein Artikel wieder lieferbar und der Preis schon unter der Grenze, kommt nur die Meldung zur Preisgrenze. Die Ereignisse `dr37_lite_event` bleiben unverändert; Artikel ohne Preisgrenze verhalten sich wie bisher.
+- Preisgrenze und Prüfabstand sind jetzt Zahlenfelder am Gerät (Bereich „Konfiguration“), die Anzeige in Home Assistant ein Schalter. Änderungen gelten sofort, ohne Neuladen und ohne zusätzlichen Abruf. Bei der Preisgrenze bedeutet 0: keine Grenze.
+- Entfallen sind die Sensoren „Preisgrenze“, „Zielpreis“, „Preisverfall (Prozent)“ und „Prüfabstand“ (ersetzt durch die Zahlenfelder, mit neuen Entitäts-IDs `number.…`). Das Attribut `start_price` und das Feld `start_price` im Ereignis entfallen. Die alten Entitäten werden beim Start aus der Registry entfernt; Automationen, die sie nutzen, müssen angepasst werden.
+- Drop-Zeitfenster: Beginn und Ende sind jetzt Uhrzeiten, dazu gibt es ein optionales Datum. Ohne Datum gilt das Fenster täglich, mit Datum einmalig; liegt das Ende vor dem Beginn, reicht es über Mitternacht. Bestehende Fenster werden beim Start umgewandelt und bleiben einmalig.
+- Texte: „Zusätzlich in Home Assistant unter Benachrichtigungen anzeigen“, „Prüfen im Zeitfenster alle (Minuten)“, Hinweis zur Pause nach Ablehnung entfernt.
+
 ## 0.2.5
 
 - Neue Sensoren am Artikel: „Preisgrenze“ (wirksamer Wert, berechnet aus Zielpreis und Prozent vom Startpreis, mit Attributen zur Herkunft) sowie unter Diagnose „Zielpreis“ und „Preisverfall (Prozent)“.

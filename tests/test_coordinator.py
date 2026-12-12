@@ -131,29 +131,52 @@ async def test_pause_nach_ablehnung_ruft_nicht_erneut_ab():
     assert aufrufe == [] and d.status == STATUS_BLOCKED and "Pause" in d.detail and d.price == 50.0
 
 
-async def test_start_preis_und_prozentgrenze():
-    c, bus = baue(limit=None)
-    c.config_entry.options["price_drop_percent"] = 10.0
-    await lauf(c, SEITE.format(p="200.00", a="InStock"))
-    assert c.data.start_price == 200.0 and c.limit == 180.0
-    await lauf(c, SEITE.format(p="190.00", a="InStock"))
-    assert [e[1]["type"] for e in bus.events] == [EVENT_PRICE_DROP]
-    await lauf(c, SEITE.format(p="179.00", a="InStock"))
-    assert [e[1]["type"] for e in bus.events][-2:] == [EVENT_PRICE_DROP, EVENT_BELOW_LIMIT]
-    assert bus.events[-1][1]["limit"] == 180.0 and bus.events[-1][1]["start_price"] == 200.0
-    await lauf(c, SEITE.format(p="170.00", a="InStock"))     # bleibt darunter: keine Wiederholung
-    assert [e[1]["type"] for e in bus.events].count(EVENT_BELOW_LIMIT) == 1
+def test_meldungen_ohne_grenze_unveraendert():
+    arten = [EVENT_PRICE_DROP, EVENT_BACK_IN_STOCK, EVENT_OUT_OF_STOCK]
+    assert co.meldungsarten(arten, None) == arten
 
 
-async def test_zielpreis_oder_prozent_es_gilt_die_hoehere_grenze():
-    c, _ = baue(limit=150.0)
-    c.config_entry.options["price_drop_percent"] = 10.0
-    await lauf(c, SEITE.format(p="200.00", a="InStock"))
-    assert c.limit == 180.0           # 10 % unter 200 liegt ueber dem Zielpreis 150
-    c2, _ = baue(limit=190.0)
-    c2.config_entry.options["price_drop_percent"] = 10.0
-    await lauf(c2, SEITE.format(p="200.00", a="InStock"))
-    assert c2.limit == 190.0
+def test_meldungen_mit_grenze_keine_normale_preissenkung():
+    assert co.meldungsarten([EVENT_PRICE_DROP], 100.0) == []
+    assert co.meldungsarten([EVENT_PRICE_DROP, EVENT_BELOW_LIMIT], 100.0) == [EVENT_BELOW_LIMIT]
+    assert co.meldungsarten([EVENT_OUT_OF_STOCK], 100.0) == [EVENT_OUT_OF_STOCK]
+    assert co.meldungsarten([EVENT_BACK_IN_STOCK], 100.0) == [EVENT_BACK_IN_STOCK]
+    # wieder lieferbar und schon unter der Grenze: nur die Meldung zur Preisgrenze
+    assert co.meldungsarten([EVENT_BACK_IN_STOCK, EVENT_BELOW_LIMIT], 100.0) == [EVENT_BELOW_LIMIT]
+
+
+async def test_nachrichten_mit_grenze_nur_grenze_und_verfuegbarkeit(monkeypatch):
+    gesendet = []
+
+    async def senden(hass, dienst, art, daten):
+        gesendet.append(art)
+    monkeypatch.setattr(co.benachrichtigung, "senden", senden)
+    c, bus = baue(limit=100.0)
+    c.config_entry.options["notify_service"] = ["mobile_app_x"]
+    await lauf(c, SEITE.format(p="120.00", a="InStock"))
+    await lauf(c, SEITE.format(p="110.00", a="InStock"))          # normale Senkung: keine Nachricht
+    assert gesendet == []
+    await lauf(c, SEITE.format(p="99.00", a="InStock"))           # Grenze erreicht
+    assert gesendet == [EVENT_BELOW_LIMIT]
+    await lauf(c, SEITE.format(p="99.00", a="OutOfStock"))        # ausverkauft wird gemeldet
+    await lauf(c, SEITE.format(p="99.00", a="InStock"))           # wieder da, unter Grenze: nur Grenze
+    assert gesendet == [EVENT_BELOW_LIMIT, EVENT_OUT_OF_STOCK, EVENT_BELOW_LIMIT]
+    # das Ereignis fuer Automationen gibt es trotzdem fuer jede Art
+    arten = [e[1]["type"] for e in bus.events]
+    assert EVENT_PRICE_DROP in arten and EVENT_BACK_IN_STOCK in arten
+
+
+async def test_nachrichten_ohne_grenze_wie_bisher(monkeypatch):
+    gesendet = []
+
+    async def senden(hass, dienst, art, daten):
+        gesendet.append(art)
+    monkeypatch.setattr(co.benachrichtigung, "senden", senden)
+    c, _ = baue(limit=None)
+    c.config_entry.options["notify_service"] = ["mobile_app_x"]
+    await lauf(c, SEITE.format(p="120.00", a="InStock"))
+    await lauf(c, SEITE.format(p="110.00", a="InStock"))
+    assert gesendet == [EVENT_PRICE_DROP]
 
 
 async def test_wieder_verfuegbar_loest_ereignis_aus():
@@ -162,3 +185,37 @@ async def test_wieder_verfuegbar_loest_ereignis_aus():
     assert bus.events == []
     await lauf(c, SEITE.format(p="299.00", a="InStock"))
     assert [e[1]["type"] for e in bus.events] == [EVENT_BACK_IN_STOCK]
+
+
+def _utc(j, m, t, h, mi=0):
+    from datetime import datetime
+    from homeassistant.util import dt as dt_util
+    return dt_util.as_utc(datetime(j, m, t, h, mi, tzinfo=dt_util.DEFAULT_TIME_ZONE))
+
+
+def test_fenster_taeglich_ohne_datum():
+    jetzt = _utc(2026, 12, 12, 9, 0)
+    liste = co.fenster_liste("10:00:00", "12:00:00", None, jetzt)
+    assert (_utc(2026, 12, 12, 10), _utc(2026, 12, 12, 12)) in liste
+    assert (_utc(2026, 12, 13, 10), _utc(2026, 12, 13, 12)) in liste      # morgen wieder
+    assert len(liste) == 3
+
+
+def test_fenster_mit_datum_nur_einmal():
+    jetzt = _utc(2026, 12, 12, 9, 0)
+    assert co.fenster_liste("10:00:00", "12:00:00", "2026-12-15", jetzt) == [
+        (_utc(2026, 12, 15, 10), _utc(2026, 12, 15, 12))]
+
+
+def test_fenster_ueber_mitternacht():
+    jetzt = _utc(2026, 12, 12, 9, 0)
+    assert co.fenster_liste("22:00:00", "02:00:00", "2026-12-15", jetzt) == [
+        (_utc(2026, 12, 15, 22), _utc(2026, 12, 16, 2))]
+
+
+def test_fenster_unvollstaendig_oder_gleich_ist_leer():
+    jetzt = _utc(2026, 12, 12, 9, 0)
+    assert co.fenster_liste(None, "12:00:00", None, jetzt) == []
+    assert co.fenster_liste("10:00:00", None, None, jetzt) == []
+    assert co.fenster_liste("10:00:00", "10:00:00", None, jetzt) == []
+    assert co.fenster_liste("kaputt", "12:00:00", None, jetzt) == []

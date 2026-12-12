@@ -11,17 +11,17 @@ from homeassistant.core import callback
 from homeassistant.helpers import selector
 
 from . import benachrichtigung, drossel, fetch, netzschutz, parser
-from .coordinator import fenster_zeit
+from homeassistant.util import dt as dt_util
 from .const import (
     CONF_AGB,
     CONF_INTERVAL,
     CONF_LIMIT,
     CONF_NAME,
     CONF_NOTIFY,
+    CONF_DROP_DATE,
     CONF_DROP_END,
     CONF_DROP_INTERVAL,
     CONF_DROP_START,
-    CONF_PERCENT,
     CONF_PERSISTENT,
     CONF_URL,
     DEFAULT_INTERVAL,
@@ -40,15 +40,17 @@ _INTERVAL = selector.NumberSelector(selector.NumberSelectorConfig(
 _DROP_INTERVAL = selector.NumberSelector(selector.NumberSelectorConfig(
     min=MIN_INTERVAL, max=MAX_DROP_INTERVAL, step=1, unit_of_measurement="min",
     mode=selector.NumberSelectorMode.BOX))
-_ZEIT = selector.DateTimeSelector()
+_UHRZEIT = selector.TimeSelector()
+_DATUM = selector.DateSelector()
 
 
 def _fenster_fehler(eingabe: dict[str, Any]) -> str | None:
-    """Drop-Zeitfenster: entweder beide Zeiten oder keine, Ende nach Beginn."""
-    a, b = eingabe.get(CONF_DROP_START), eingabe.get(CONF_DROP_END)
-    if bool(a) != bool(b):
-        return "drop_window_incomplete"
-    if a and b and fenster_zeit(b) <= fenster_zeit(a):
+    """Drop-Zeitfenster: Beginn und Ende (Uhrzeit) zusammen oder gar nichts, Datum optional."""
+    a, b, d = eingabe.get(CONF_DROP_START), eingabe.get(CONF_DROP_END), eingabe.get(CONF_DROP_DATE)
+    if not (a and b):
+        return "drop_window_incomplete" if (a or b or d) else None
+    ta, tb = dt_util.parse_time(str(a)), dt_util.parse_time(str(b))
+    if ta is None or tb is None or ta == tb:
         return "drop_window_order"
     return None
 
@@ -57,6 +59,7 @@ def _fenster_daten(eingabe: dict[str, Any]) -> dict[str, Any]:
     return {
         CONF_DROP_START: eingabe.get(CONF_DROP_START) or None,
         CONF_DROP_END: eingabe.get(CONF_DROP_END) or None,
+        CONF_DROP_DATE: eingabe.get(CONF_DROP_DATE) or None,
         CONF_DROP_INTERVAL: int(eingabe.get(CONF_DROP_INTERVAL) or DEFAULT_DROP_INTERVAL),
     }
 
@@ -78,10 +81,6 @@ def _notify_auswahl(hass, aktuell=None):
 
 _LIMIT = selector.NumberSelector(selector.NumberSelectorConfig(
     min=0, max=1000000, step=0.01, mode=selector.NumberSelectorMode.BOX))
-
-
-_PERCENT = selector.NumberSelector(selector.NumberSelectorConfig(
-    min=1, max=99, step=1, unit_of_measurement="%", mode=selector.NumberSelectorMode.BOX))
 
 
 def _normal(url: str) -> str:
@@ -140,7 +139,6 @@ class Dr37LiteConfigFlow(ConfigFlow, domain=DOMAIN):
                             CONF_NAME: name,
                             CONF_INTERVAL: int(user_input.get(CONF_INTERVAL) or DEFAULT_INTERVAL),
                             CONF_LIMIT: float(limit) if limit else None,
-                            CONF_PERCENT: float(user_input[CONF_PERCENT]) if user_input.get(CONF_PERCENT) else None,
                             CONF_NOTIFY: _als_liste(user_input.get(CONF_NOTIFY)),
                             CONF_PERSISTENT: bool(user_input.get(CONF_PERSISTENT)),
                             **_fenster_daten(user_input),
@@ -152,10 +150,10 @@ class Dr37LiteConfigFlow(ConfigFlow, domain=DOMAIN):
             vol.Optional(CONF_NAME, default=user_input.get(CONF_NAME, "")): str,
             vol.Required(CONF_INTERVAL, default=user_input.get(CONF_INTERVAL, DEFAULT_INTERVAL)): _INTERVAL,
             vol.Optional(CONF_LIMIT): _LIMIT,
-            vol.Optional(CONF_PERCENT): _PERCENT,
             vol.Optional(CONF_NOTIFY): _notify_auswahl(self.hass),
-            vol.Optional(CONF_DROP_START): _ZEIT,
-            vol.Optional(CONF_DROP_END): _ZEIT,
+            vol.Optional(CONF_DROP_START): _UHRZEIT,
+            vol.Optional(CONF_DROP_END): _UHRZEIT,
+            vol.Optional(CONF_DROP_DATE): _DATUM,
             vol.Optional(CONF_DROP_INTERVAL, default=DEFAULT_DROP_INTERVAL): _DROP_INTERVAL,
             vol.Optional(CONF_PERSISTENT, default=False): bool,
             vol.Required(CONF_AGB, default=False): bool,
@@ -189,7 +187,6 @@ class Dr37LiteOptionsFlow(OptionsFlow):
                 return self.async_create_entry(data={
                     CONF_INTERVAL: int(user_input[CONF_INTERVAL]),
                     CONF_LIMIT: float(limit) if limit else None,
-                    CONF_PERCENT: float(user_input[CONF_PERCENT]) if user_input.get(CONF_PERCENT) else None,
                     CONF_NOTIFY: _als_liste(user_input.get(CONF_NOTIFY)),
                     CONF_PERSISTENT: bool(user_input.get(CONF_PERSISTENT)),
                     **_fenster_daten(user_input),
@@ -203,11 +200,11 @@ class Dr37LiteOptionsFlow(OptionsFlow):
         return self.async_show_form(step_id="init", errors=errors, data_schema=vol.Schema({
             vol.Required(CONF_INTERVAL, default=_vorgabe(CONF_INTERVAL) or DEFAULT_INTERVAL): _INTERVAL,
             vol.Optional(CONF_LIMIT, description={"suggested_value": _vorgabe(CONF_LIMIT)}): _LIMIT,
-            vol.Optional(CONF_PERCENT, description={"suggested_value": _vorgabe(CONF_PERCENT)}): _PERCENT,
             vol.Optional(CONF_NOTIFY, description={"suggested_value": _als_liste(aktuell)}):
                 _notify_auswahl(self.hass, aktuell),
-            vol.Optional(CONF_DROP_START, description={"suggested_value": _vorgabe(CONF_DROP_START)}): _ZEIT,
-            vol.Optional(CONF_DROP_END, description={"suggested_value": _vorgabe(CONF_DROP_END)}): _ZEIT,
+            vol.Optional(CONF_DROP_START, description={"suggested_value": _vorgabe(CONF_DROP_START)}): _UHRZEIT,
+            vol.Optional(CONF_DROP_END, description={"suggested_value": _vorgabe(CONF_DROP_END)}): _UHRZEIT,
+            vol.Optional(CONF_DROP_DATE, description={"suggested_value": _vorgabe(CONF_DROP_DATE)}): _DATUM,
             vol.Optional(CONF_DROP_INTERVAL,
                          default=_vorgabe(CONF_DROP_INTERVAL) or DEFAULT_DROP_INTERVAL): _DROP_INTERVAL,
             vol.Optional(CONF_PERSISTENT, default=bool(_vorgabe(CONF_PERSISTENT))): bool,
