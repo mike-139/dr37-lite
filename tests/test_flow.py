@@ -438,3 +438,39 @@ async def test_alte_sensoren_und_einstellungen_werden_umgebaut(hass, _kein_netz)
     assert e.data["drop_date"] == "2026-12-15"
     assert e.data["drop_start"] == "10:00:00" and e.data["drop_end"] == "12:30:00"
     assert e.runtime_data.limit == 40.0
+
+
+async def test_neuer_abstand_aus_zahlenfeld_loest_naechste_pruefung_aus(hass, _kein_netz, freezer):
+    e = MockConfigEntry(domain=DOMAIN, title="T", unique_id="u20",
+                        data={"url": "https://shop.example.org/p/20", "name": "Zwanzig", "interval": 60})
+    e.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(e.entry_id)
+    await hass.async_block_till_done()
+    n0 = _kein_netz["n"]
+    await hass.services.async_call("number", "set_value", {
+        "entity_id": "number.dr37_lite_zwanzig_check_interval", "value": 5}, blocking=True)
+    await hass.async_block_till_done()
+    assert _kein_netz["n"] == n0                                  # sofort kein Abruf
+    await _tick(hass, freezer, minutes=4, seconds=30)
+    assert _kein_netz["n"] == n0                                  # noch nicht faellig
+    await _tick(hass, freezer, seconds=40)
+    assert _kein_netz["n"] == n0 + 1                              # nach 5 Minuten geprueft
+
+
+async def test_andere_einstellung_verschiebt_die_naechste_pruefung_nicht(hass, _kein_netz, freezer):
+    e = MockConfigEntry(domain=DOMAIN, title="T", unique_id="u21",
+                        data={"url": "https://shop.example.org/p/21", "name": "Einundzwanzig", "interval": 60})
+    e.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(e.entry_id)
+    await hass.async_block_till_done()
+    n0 = _kein_netz["n"]
+    await hass.services.async_call("number", "set_value", {
+        "entity_id": "number.dr37_lite_einundzwanzig_check_interval", "value": 5}, blocking=True)
+    await _tick(hass, freezer, minutes=1, seconds=30)
+    await hass.services.async_call("number", "set_value", {
+        "entity_id": "number.dr37_lite_einundzwanzig_price_limit", "value": 30}, blocking=True)
+    await hass.services.async_call("switch", "turn_on", {
+        "entity_id": "switch.dr37_lite_einundzwanzig_also_show_in_home_assistant_under_notifications"},
+        blocking=True)
+    await _tick(hass, freezer, minutes=3, seconds=40)             # 5:10 nach der Abstandsaenderung
+    assert _kein_netz["n"] == n0 + 1

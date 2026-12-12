@@ -219,8 +219,10 @@ class Dr37LiteCoordinator(DataUpdateCoordinator[ItemData]):
     @callback
     def angewendet(self) -> None:
         """Geaenderte Werte uebernehmen: neuer Abstand ab jetzt, Entitaeten aktualisieren."""
-        self.update_interval = self.abstand_jetzt()
-        self._schedule_refresh()
+        neu = self.abstand_jetzt()
+        if neu != self.update_interval:      # nur bei geaendertem Abstand den Zeitgeber neu starten
+            self.update_interval = neu
+            self._schedule_refresh()
         self.async_update_listeners()
 
     async def async_load(self) -> None:
