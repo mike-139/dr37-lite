@@ -70,6 +70,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: Dr37LiteConfigEntry) -> 
     _veraltete_entitaeten_entfernen(hass, entry)
     coordinator = Dr37LiteCoordinator(hass, entry)
     await coordinator.async_load()
+    await coordinator.verlauf_nachtragen()
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
     _fenster_planen(hass, entry, coordinator)

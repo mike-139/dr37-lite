@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.3.6
+
+- Höchstpreis: Beim ersten Start nach dem Update wird der höchste Preis einmal aus dem Verlauf des Preis-Sensors in Home Assistant (Recorder) nachgetragen, wenn er höher ist als der bisher gespeicherte. Vorher begann der Höchstpreis erst mit der ersten Prüfung nach dem Update auf 0.3.3. Der Verlauf reicht so weit, wie Home Assistant ihn aufhebt (Standard 10 Tage); ohne Recorder oder bei leerem Verlauf ändert sich nichts. Die Integration liest den Verlauf nur.
+
 ## 0.3.5
 
 - Neuer Sensor **Differenz zur Preisgrenze in Prozent** (Preis minus Grenze, geteilt durch den aktuellen Preis; Preis 30 und Grenze 27 ergibt 10 Prozent).

@@ -9,11 +9,12 @@ from typing import Any, Optional
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
-from . import benachrichtigung, drossel, fetch, parser
+from . import benachrichtigung, drossel, fetch, parser, verlauf
 from .const import (
     CONF_DROP_DATE,
     CONF_DROP_END,
@@ -59,6 +60,7 @@ class ItemData:
     lowest_at: Optional[str] = None
     highest: Optional[float] = None
     highest_at: Optional[str] = None
+    verlauf_geprueft: bool = False     # Hoechstpreis wurde einmal aus dem Verlauf von Home Assistant nachgetragen
     image_url: Optional[str] = None
     status: str = STATUS_NEW
     detail: str = ""
@@ -239,6 +241,26 @@ class Dr37LiteCoordinator(DataUpdateCoordinator[ItemData]):
             felder = ItemData.__dataclass_fields__
             self.data = ItemData(**{k: v for k, v in gespeichert.items() if k in felder})
         self._loaded = True
+
+    async def verlauf_nachtragen(self) -> None:
+        """Einmal pro Artikel: hoechsten Preis aus dem Verlauf des Preis-Sensors uebernehmen, wenn er hoeher ist."""
+        if self.data.verlauf_geprueft:
+            return
+        eid = er.async_get(self.hass).async_get_entity_id("sensor", DOMAIN, f"{self.config_entry.entry_id}_price")
+        if eid is None:                         # neuer Artikel: es gibt noch keinen Verlauf
+            self.data.verlauf_geprueft = True
+            await self._store.async_save(self.data.__dict__)
+            return
+        werte = await verlauf.preise(self.hass, eid)
+        if werte is None:                       # Recorder nicht da: beim naechsten Start nochmal
+            return
+        if werte:
+            preis, zeit = max(werte, key=lambda w: (w[0], w[1]))
+            if self.data.highest is None or preis > self.data.highest:
+                self.data.highest = preis
+                self.data.highest_at = zeit.isoformat(timespec="seconds")
+        self.data.verlauf_geprueft = True
+        await self._store.async_save(self.data.__dict__)
 
     async def _speichern(self) -> None:
         self._store.async_delay_save(lambda: self.data.__dict__, 5)

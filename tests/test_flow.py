@@ -1,10 +1,12 @@
 """Einrichtungsdialog und Entitaeten im Home-Assistant-Testsystem."""
+from datetime import timedelta
 from unittest.mock import patch
 
 import pytest
 from homeassistant.config_entries import SOURCE_USER
 from homeassistant.core import callback
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.dr37_lite import fetch
@@ -668,3 +670,74 @@ async def test_diagnose_zeigt_die_ursache_bei_blockade(hass, _kein_netz):
     await e.runtime_data.async_refresh()
     d = await diagnostics.async_get_config_entry_diagnostics(hass, e)
     assert d["daten"]["status"] == "blocked" and "429" in d["daten"]["detail"]
+
+
+async def _alt_einrichten(hass, name, gespeichert, mit_sensor=True):
+    from homeassistant.helpers import entity_registry as er
+    e = MockConfigEntry(domain=DOMAIN, title="T", unique_id=f"u-{name}", entry_id=f"id{name}",
+                        data={"url": f"https://shop.example.org/p/{name}", "name": name, "interval": 60})
+    e.add_to_hass(hass)
+    if mit_sensor:
+        er.async_get(hass).async_get_or_create("sensor", DOMAIN, f"id{name}_price", config_entry=e,
+                                               suggested_object_id=f"verlauf_{name}_price")
+    return e
+
+
+def _verlauf_merken(monkeypatch, antwort):
+    from custom_components.dr37_lite import verlauf
+    aufrufe = []
+
+    async def _preise(hass, eid):
+        aufrufe.append(eid)
+        return antwort
+    monkeypatch.setattr(verlauf, "preise", _preise)
+    return aufrufe
+
+
+ALT = {"price": 299.0, "available": True, "currency": "EUR", "title": "Alt", "lowest": 280.0,
+       "lowest_at": "2026-12-01T10:00:00+00:00", "highest": 299.0, "highest_at": "2026-12-13T12:30:00+00:00",
+       "status": "ok", "detail": "", "checked_at": "2026-12-13T12:30:00+00:00",
+       "last_ok_at": "2026-12-13T12:30:00+00:00"}
+
+
+async def test_hoechstpreis_aus_dem_verlauf_nachtragen(hass, _kein_netz, hass_storage, monkeypatch):
+    hass_storage["dr37_lite.idv1"] = {"version": 1, "key": "dr37_lite.idv1", "data": dict(ALT)}
+    t = dt_util.utcnow() - timedelta(hours=5)
+    aufrufe = _verlauf_merken(monkeypatch, [(295.0, t - timedelta(hours=1)), (310.0, t), (299.0, t + timedelta(hours=1))])
+    e = await _alt_einrichten(hass, "v1", ALT)
+    assert await hass.config_entries.async_setup(e.entry_id)
+    await hass.async_block_till_done()
+    assert aufrufe == ["sensor.verlauf_v1_price"]
+    s = hass.states.get("sensor.dr37_lite_v1_highest_price")
+    assert s.state == "310.0" and s.attributes["since"] == t.isoformat(timespec="seconds")
+    assert e.runtime_data.data.verlauf_geprueft is True
+
+
+async def test_verlauf_nur_einmal_und_nur_wenn_hoeher(hass, _kein_netz, hass_storage, monkeypatch):
+    hass_storage["dr37_lite.idv2"] = {"version": 1, "key": "dr37_lite.idv2", "data": dict(ALT)}
+    aufrufe = _verlauf_merken(monkeypatch, [(250.0, dt_util.utcnow() - timedelta(hours=2))])
+    e = await _alt_einrichten(hass, "v2", ALT)
+    assert await hass.config_entries.async_setup(e.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.dr37_lite_v2_highest_price").state == "299.0"    # Verlauf niedriger: unveraendert
+    await hass.config_entries.async_reload(e.entry_id)
+    await hass.async_block_till_done()
+    assert len(aufrufe) == 1                                                         # kein zweites Mal
+
+
+async def test_verlauf_neuer_artikel_ohne_abfrage(hass, _kein_netz, monkeypatch):
+    aufrufe = _verlauf_merken(monkeypatch, [(999.0, dt_util.utcnow())])
+    e = await _einrichten(hass, "vneu")
+    assert aufrufe == []                                        # noch keine Entitaet, nichts nachzutragen
+    assert e.runtime_data.data.verlauf_geprueft is True
+    assert hass.states.get("sensor.dr37_lite_vneu_highest_price").state == "299.0"
+
+
+async def test_verlauf_ohne_recorder_spaeter_erneut(hass, _kein_netz, hass_storage, monkeypatch):
+    hass_storage["dr37_lite.idv3"] = {"version": 1, "key": "dr37_lite.idv3", "data": dict(ALT)}
+    aufrufe = _verlauf_merken(monkeypatch, None)                # Recorder nicht verfuegbar
+    e = await _alt_einrichten(hass, "v3", ALT)
+    assert await hass.config_entries.async_setup(e.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.dr37_lite_v3_highest_price").state == "299.0"
+    assert e.runtime_data.data.verlauf_geprueft is False        # beim naechsten Start nochmal versuchen
