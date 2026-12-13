@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.3.5
+
+- Neuer Sensor **Differenz zur Preisgrenze in Prozent** (Preis minus Grenze, geteilt durch den aktuellen Preis; Preis 30 und Grenze 27 ergibt 10 Prozent).
+- Beide Differenz-Sensoren (Euro und Prozent) gibt es nur noch, solange eine Preisgrenze gesetzt ist. Stellst du die Preisgrenze auf 0, werden sie entfernt, mit neuer Grenze erscheinen sie wieder, ohne Neuladen. Beim Update verschwindet der bisherige Differenz-Sensor bei Artikeln ohne Preisgrenze.
+
 ## 0.3.4
 
 - Foto: Seiten ohne Bildangabe in den Seitendaten (weder JSON-LD noch `og:image`) werden jetzt über ihr Hauptbild-Element gelesen (`id="landingImage"`, zuerst die große Angabe, sonst die normale). Seitendaten haben weiter Vorrang, der Abruf bleibt gleich geschützt.

@@ -56,7 +56,7 @@ Bedingungen und vom geltenden Recht ab, und das entscheidest du.
 * Pro Artikel ein Gerät mit
   * **Preis** (Währung aus der Seite),
   * **Tiefstpreis** und **Höchstpreis** seit Beobachtungsbeginn (mit Zeitpunkt im Attribut `since`),
-  * **Differenz zur Preisgrenze** (Preis minus Grenze, negativ heißt darunter; ohne Preisgrenze ohne Wert),
+  * **Differenz zur Preisgrenze** in Euro und in Prozent des aktuellen Preises (Preis minus Grenze, negativ heißt darunter; Beispiel: Preis 30, Grenze 27 ergibt 3 Euro und 10 Prozent). Beide Sensoren gibt es nur, solange eine Preisgrenze gesetzt ist; bei Preisgrenze 0 verschwinden sie, mit neuer Grenze sind sie wieder da,
   * **Foto** (Bild der Produktseite, falls sie eines angibt),
   * **Verfügbar** (an/aus),
   * **Quelle** (In Ordnung, Blockiert, Nicht lesbar, Abruf fehlgeschlagen, …),

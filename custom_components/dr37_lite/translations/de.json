@@ -107,6 +107,9 @@
       },
       "last_check": {
         "name": "Letzte Prüfung"
+      },
+      "price_difference_percent": {
+        "name": "Differenz zur Preisgrenze in Prozent"
       }
     },
     "binary_sensor": {
