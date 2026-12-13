@@ -255,7 +255,17 @@ def _bild(soup: BeautifulSoup, basis: Optional[str]) -> Optional[str]:
                 url = _bild_adresse(obj["image"], basis)
                 if url:
                     return url
-    return _bild_adresse(_meta(soup, "og:image"), basis)
+    url = _bild_adresse(_meta(soup, "og:image"), basis)
+    if url:
+        return url
+    # Rueckfall: Hauptbild-Element der Seite (groesste Angabe zuerst)
+    haupt = soup.find("img", id="landingImage")
+    if haupt is not None:
+        for attr in ("data-old-hires", "src"):
+            url = _bild_adresse(haupt.get(attr), basis)
+            if url:
+                return url
+    return None
 
 
 def messen(html: str, basis: Optional[str] = None) -> Messung:

@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.3.4
+
+- Foto: Seiten ohne Bildangabe in den Seitendaten (weder JSON-LD noch `og:image`) werden jetzt über ihr Hauptbild-Element gelesen (`id="landingImage"`, zuerst die große Angabe, sonst die normale). Seitendaten haben weiter Vorrang, der Abruf bleibt gleich geschützt.
+
 ## 0.3.3
 
 - Neue Sensoren am Artikel: **Höchstpreis** (mit Zeitpunkt) und **Differenz zur Preisgrenze** (Preis minus Grenze; ohne Preisgrenze ohne Wert). Der Höchstpreis beginnt bei bestehenden Artikeln mit dem Preis der ersten Prüfung nach dem Update, ein früherer Verlauf ist nicht gespeichert.

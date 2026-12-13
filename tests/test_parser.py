@@ -85,3 +85,18 @@ def test_bild_relativ_wird_aufgeloest_und_nur_https_gilt():
     assert parser.messen(_seite('<meta property="og:image" content="http://cdn.example.org/a.jpg">')).bild is None
     assert parser.messen(_seite('<meta property="og:image" content="javascript:alert(1)">')).bild is None
     assert parser.messen(_seite("")).bild is None
+
+
+def test_bild_rueckfall_auf_hauptbild_element():
+    img = ('<img id="landingImage" src="https://cdn.example.org/klein.jpg" '
+           'data-old-hires="https://cdn.example.org/gross.jpg">')
+    assert parser.messen(_seite(img)).bild == "https://cdn.example.org/gross.jpg"
+    nur_src = '<img id="landingImage" src="https://cdn.example.org/klein.jpg">'
+    assert parser.messen(_seite(nur_src)).bild == "https://cdn.example.org/klein.jpg"
+    # Seitendaten haben Vorrang
+    og = '<meta property="og:image" content="https://cdn.example.org/og.jpg">'
+    assert parser.messen(_seite(og + img)).bild == "https://cdn.example.org/og.jpg"
+    # unbrauchbare Angaben: kein Bild
+    assert parser.messen(_seite('<img id="landingImage" src="http://cdn.example.org/a.jpg">')).bild is None
+    assert parser.messen(_seite('<img id="landingImage" src="data:image/gif;base64,R0lGOD">')).bild is None
+    assert parser.messen(_seite('<img id="anderes" src="https://cdn.example.org/a.jpg">')).bild is None
