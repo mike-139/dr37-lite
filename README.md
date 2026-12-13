@@ -55,7 +55,9 @@ Bedingungen und vom geltenden Recht ab, und das entscheidest du.
   Einrichten wird die Seite einmal abgerufen und du siehst, was gefunden wurde.
 * Pro Artikel ein Gerät mit
   * **Preis** (Währung aus der Seite),
-  * **Tiefstpreis** seit Beobachtungsbeginn,
+  * **Tiefstpreis** und **Höchstpreis** seit Beobachtungsbeginn (mit Zeitpunkt im Attribut `since`),
+  * **Differenz zur Preisgrenze** (Preis minus Grenze, negativ heißt darunter; ohne Preisgrenze ohne Wert),
+  * **Foto** (Bild der Produktseite, falls sie eines angibt),
   * **Verfügbar** (an/aus),
   * **Quelle** (In Ordnung, Blockiert, Nicht lesbar, Abruf fehlgeschlagen, …),
   * Knopf **Jetzt prüfen**,
@@ -63,6 +65,7 @@ Bedingungen und vom geltenden Recht ab, und das entscheidest du.
     (Zahlenfeld) und ein Schalter für die Anzeige in Home Assistant.
 * Ereignisse `dr37_lite_event` mit `type`:
   * `price_drop` – der Preis ist gesunken,
+  * `new_low` – der Preis liegt unter dem bisherigen Tiefstpreis (kommt zusätzlich zu `price_drop`),
   * `back_in_stock` / `out_of_stock` – Verfügbarkeit hat gewechselt,
   * `below_limit` – die Preisgrenze wurde erreicht oder unterschritten (und der Artikel ist nicht ausverkauft).
 * **Benachrichtigung ohne Automation:** Beim Einrichten oder unter *Konfigurieren*

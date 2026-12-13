@@ -86,7 +86,7 @@ async def test_ablauf_ereignisse_und_tiefstpreis():
     assert d.price == 120.0 and d.status == STATUS_OK and d.lowest == 120.0 and bus.events == []
     d = await lauf(c, SEITE.format(p="99.00", a="InStock"))
     arten = [e[1]["type"] for e in bus.events]
-    assert arten == [EVENT_PRICE_DROP, EVENT_BELOW_LIMIT] and d.lowest == 99.0
+    assert arten == [EVENT_PRICE_DROP, "new_low", EVENT_BELOW_LIMIT] and d.lowest == 99.0
     await lauf(c, SEITE.format(p="110.00", a="InStock"))
     assert c.data.lowest == 99.0     # Tiefstpreis bleibt
     assert bus.events[0][1]["previous_price"] == 120.0 and bus.events[0][0] == "dr37_lite_event"
@@ -176,7 +176,7 @@ async def test_nachrichten_ohne_grenze_wie_bisher(monkeypatch):
     c.config_entry.options["notify_service"] = ["mobile_app_x"]
     await lauf(c, SEITE.format(p="120.00", a="InStock"))
     await lauf(c, SEITE.format(p="110.00", a="InStock"))
-    assert gesendet == [EVENT_PRICE_DROP]
+    assert gesendet == ["new_low"]       # Preissenkung unter den bisherigen Tiefstpreis: eine Meldung, die genauere
 
 
 async def test_wieder_verfuegbar_loest_ereignis_aus():
@@ -219,3 +219,21 @@ def test_fenster_unvollstaendig_oder_gleich_ist_leer():
     assert co.fenster_liste("10:00:00", None, None, jetzt) == []
     assert co.fenster_liste("10:00:00", "10:00:00", None, jetzt) == []
     assert co.fenster_liste("kaputt", "12:00:00", None, jetzt) == []
+
+
+def test_neues_tief_nur_unter_dem_bisherigen_tiefstpreis():
+    from custom_components.dr37_lite.const import EVENT_NEW_LOW
+    # unter dem bisherigen Tiefstpreis: neues Tief (und normale Preissenkung)
+    ev = co.bewerte(D(price=10.0, lowest=10.0), D(price=9.0, lowest=9.0), None)
+    assert ev == [EVENT_PRICE_DROP, EVENT_NEW_LOW]
+    # gesunken, aber nicht unter dem frueheren Tief: kein neues Tief
+    assert co.bewerte(D(price=12.0, lowest=8.0), D(price=10.0, lowest=8.0), None) == [EVENT_PRICE_DROP]
+    # ohne bekanntes Tief (z. B. Daten vor dem Update): kein neues Tief
+    assert co.bewerte(D(price=10.0, lowest=None), D(price=9.0, lowest=9.0), None) == [EVENT_PRICE_DROP]
+
+
+def test_neues_tief_ersetzt_die_preissenkung_in_der_nachricht_und_schweigt_mit_grenze():
+    from custom_components.dr37_lite.const import EVENT_NEW_LOW
+    assert co.meldungsarten([EVENT_PRICE_DROP, EVENT_NEW_LOW], None) == [EVENT_NEW_LOW]
+    assert co.meldungsarten([EVENT_PRICE_DROP], None) == [EVENT_PRICE_DROP]
+    assert co.meldungsarten([EVENT_PRICE_DROP, EVENT_NEW_LOW], 100.0) == []

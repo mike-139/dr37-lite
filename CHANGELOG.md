@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.3.3
+
+- Neue Sensoren am Artikel: **Höchstpreis** (mit Zeitpunkt) und **Differenz zur Preisgrenze** (Preis minus Grenze; ohne Preisgrenze ohne Wert). Der Höchstpreis beginnt bei bestehenden Artikeln mit dem Preis der ersten Prüfung nach dem Update, ein früherer Verlauf ist nicht gespeichert.
+- Neues Ereignis `new_low`, wenn der Preis unter den bisherigen Tiefstpreis fällt (nicht bei der ersten Messung). Es kommt zusätzlich zu `price_drop`. In Benachrichtigungen ersetzt „Neuer Tiefstpreis“ die Meldung „Preis gesunken“, wenn beides zutrifft; mit Preisgrenze gibt es wie bisher keine Meldung bei normalen Preissenkungen.
+- Neue Bild-Entität **Foto** mit dem Bild der Produktseite (aus den Seitendaten). Das Bild wird mit denselben Schutzprüfungen geladen wie die Seite (nur öffentliche https-Ziele, jede Weiterleitung einzeln geprüft, höchstens 3 MB, nur JPEG, PNG, WebP, GIF und AVIF, kein SVG) und nicht abgerufen, solange die Pause nach einer Ablehnung gilt.
+- Diagnose-Download am Gerät: Zustand, Einstellungen und Restdauer der Pause, ohne Adresse, Produktnamen und Benachrichtigungsdienste.
+
 ## 0.3.2
 
 - „Verfügbar“ zeigt jetzt „Ja“ und „Nein“ statt „Ein“ und „Aus“ (englisch „Yes“ und „No“). Der interne Zustand bleibt `on` und `off`, Automationen und Verlauf ändern sich nicht.

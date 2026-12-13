@@ -32,6 +32,7 @@ from .const import (
     EVENT,
     EVENT_BACK_IN_STOCK,
     EVENT_BELOW_LIMIT,
+    EVENT_NEW_LOW,
     EVENT_OUT_OF_STOCK,
     EVENT_PRICE_DROP,
     STATUS_BLOCKED,
@@ -56,6 +57,9 @@ class ItemData:
     title: Optional[str] = None
     lowest: Optional[float] = None
     lowest_at: Optional[str] = None
+    highest: Optional[float] = None
+    highest_at: Optional[str] = None
+    image_url: Optional[str] = None
     status: str = STATUS_NEW
     detail: str = ""
     checked_at: Optional[str] = None
@@ -105,8 +109,9 @@ def meldungsarten(arten: list[str], limit: Optional[float]) -> list[str]:
     schon auf oder unter der Grenze, genuegt die Meldung zur Preisgrenze.
     """
     if limit is None:
-        return list(arten)
-    rest = [a for a in arten if a != EVENT_PRICE_DROP]
+        # ein neuer Tiefstpreis ist die genauere Meldung zur Preissenkung
+        return [a for a in arten if not (a == EVENT_PRICE_DROP and EVENT_NEW_LOW in arten)]
+    rest = [a for a in arten if a not in (EVENT_PRICE_DROP, EVENT_NEW_LOW)]
     if EVENT_BELOW_LIMIT in rest:
         rest = [a for a in rest if a != EVENT_BACK_IN_STOCK]
     return rest
@@ -119,6 +124,8 @@ def bewerte(vorher: ItemData | None, neu: ItemData, limit: Optional[float]) -> l
     arten: list[str] = []
     if (vorher.price is not None and neu.price is not None and neu.price < vorher.price):
         arten.append(EVENT_PRICE_DROP)
+        if vorher.lowest is not None and neu.price < vorher.lowest:
+            arten.append(EVENT_NEW_LOW)
     if vorher.available is False and neu.available is True:
         arten.append(EVENT_BACK_IN_STOCK)
     if vorher.available is True and neu.available is False:
@@ -257,7 +264,7 @@ class Dr37LiteCoordinator(DataUpdateCoordinator[ItemData]):
         elif abruf.art != fetch.OK:
             neu.status, neu.detail = STATUS_ERROR, abruf.meldung
         else:
-            m = await self.hass.async_add_executor_job(parser.messen, abruf.html or "")
+            m = await self.hass.async_add_executor_job(parser.messen, abruf.html or "", self.url)
             if not m.vollstaendig:
                 blockiert = fetch.ist_bot_seite(abruf.html or "")
                 neu.status = STATUS_BLOCKED if blockiert else STATUS_UNREADABLE
@@ -273,8 +280,12 @@ class Dr37LiteCoordinator(DataUpdateCoordinator[ItemData]):
                     neu.currency = m.waehrung
                 if m.titel:
                     neu.title = m.titel
+                if m.bild:
+                    neu.image_url = m.bild
                 if neu.price is not None and (neu.lowest is None or neu.price < neu.lowest):
                     neu.lowest, neu.lowest_at = neu.price, jetzt
+                if neu.price is not None and (neu.highest is None or neu.price > neu.highest):
+                    neu.highest, neu.highest_at = neu.price, jetzt
 
         if neu.status == STATUS_OK:
             arten = bewerte(alt, neu, self.limit)

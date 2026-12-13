@@ -29,6 +29,8 @@ KOPFZEILEN = {
 ZEITLIMIT = 30
 MAX_BYTES = 5 * 1024 * 1024
 MAX_WEITERLEITUNGEN = 5
+MAX_BILD_BYTES = 3 * 1024 * 1024
+BILDTYPEN = {"image/jpeg", "image/png", "image/webp", "image/gif", "image/avif"}   # kein SVG: kann Skripte tragen
 
 # Hinweise auf eine Bot-Pruefung statt der Produktseite
 BOT_SEITE = re.compile(r"captcha|robot check|are you a human|unusual traffic|"
@@ -96,3 +98,37 @@ async def holen(hass: HomeAssistant, url: str) -> Abruf:
         return Abruf(FEHLER, meldung="Zu viele Weiterleitungen")
     except (aiohttp.ClientError, TimeoutError) as e:
         return Abruf(FEHLER, meldung=type(e).__name__)
+
+
+async def bild_holen(hass: HomeAssistant, url: str) -> Optional[tuple[bytes, str]]:
+    """Produktbild laden: gleiche Schutzpruefungen wie die Seite (nur oeffentliche Ziele, jede Weiterleitung
+    einzeln), nur Bildtypen ohne Skripte, begrenzte Groesse. Ergebnis (Bytes, Typ) oder None."""
+    sitzung = async_get_clientsession(hass)
+    ziel = url
+    kopf = {**KOPFZEILEN, "Accept": "image/avif,image/webp,image/png,image/jpeg,image/gif;q=0.8"}
+    try:
+        for _ in range(MAX_WEITERLEITUNGEN + 1):
+            try:
+                await hass.async_add_executor_job(netzschutz.ziel_pruefen, ziel)
+            except netzschutz.ZielGesperrt:
+                return None
+            async with sitzung.get(ziel, headers=kopf, allow_redirects=False, ssl=tls_kontext(),
+                                   timeout=aiohttp.ClientTimeout(total=ZEITLIMIT)) as r:
+                if r.status in (301, 302, 303, 307, 308) and r.headers.get("Location"):
+                    ziel = urljoin(ziel, r.headers["Location"])
+                    continue
+                if r.status != 200:
+                    return None
+                typ = (r.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+                if typ not in BILDTYPEN:
+                    return None
+                teile, gesamt = [], 0
+                async for stueck in r.content.iter_chunked(65536):
+                    gesamt += len(stueck)
+                    if gesamt > MAX_BILD_BYTES:
+                        return None
+                    teile.append(stueck)
+                return b"".join(teile), typ
+        return None
+    except (aiohttp.ClientError, TimeoutError):
+        return None

@@ -1,6 +1,6 @@
 # Sicherheit von DR-37 Lite
 
-Stand: 0.3.2. Diese Seite beschreibt, was geprueft wurde und was nicht. Sie ist keine Zertifizierung und kein
+Stand: 0.3.3. Diese Seite beschreibt, was geprueft wurde und was nicht. Sie ist keine Zertifizierung und kein
 Konformitaetsnachweis. Das BSI zertifiziert Produkte nur in eigenen Verfahren, DR-37 Lite durchlaeuft keines.
 
 ## 1. Schwachstellen in Abhaengigkeiten (CVE)
@@ -43,7 +43,9 @@ damit nicht behauptet.
 | Abhaengigkeiten festgelegt und geprueft | Ja (Hashes, pip-audit, Dependabot) |
 | Eingaben pruefen | Ja (Adresse formal, Namensaufloesung, nur oeffentliche Ziele) |
 | Schutz vor Zugriffen auf das eigene Netz (SSRF) | Ja (private, lokale und Link-Local-Ziele gesperrt, auch nach Weiterleitung) |
-| Begrenzung von Groesse, Zeit, Weiterleitungen | Ja (5 MB, 30 s, 5 Weiterleitungen) |
+| Begrenzung von Groesse, Zeit, Weiterleitungen | Ja (Seite 5 MB, Bild 3 MB, 30 s, 5 Weiterleitungen) |
+| Produktbild | Gleiche Pruefungen wie die Seite (nur oeffentliche https-Ziele, jede Weiterleitung einzeln), nur Bildtypen ohne Skripte (kein SVG) |
+| Diagnose-Download | Adresse, Produktname, Bildadresse und Benachrichtigungsdienste geschwaerzt |
 | Keine Zugangsdaten gespeichert | Ja (Lite meldet sich nirgends an) |
 | Fehlerbehandlung ohne Datenabfluss | Ja (Meldungen enthalten keine Seiteninhalte) |
 | Pruefung durch eine zweite Person | Nein (Einzelentwickler) |

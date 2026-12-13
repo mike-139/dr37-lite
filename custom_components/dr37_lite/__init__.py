@@ -25,7 +25,7 @@ from .coordinator import Dr37LiteCoordinator
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
-PLATFORMS = ["sensor", "binary_sensor", "button", "number", "switch"]
+PLATFORMS = ["sensor", "binary_sensor", "button", "number", "switch", "image"]
 
 # Sensoren aus aelteren Versionen, ersetzt durch Zahlenfelder bzw. entfallen (ab 0.3.0)
 VERALTETE_SENSOREN = ("price_limit", "interval", "target_price", "drop_percent")

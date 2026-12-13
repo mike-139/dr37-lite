@@ -54,3 +54,12 @@ async def test_handy_meldung_oeffnet_artikelseite(hass):
     await b.senden(hass, "persistent_notification", EVENT_BACK_IN_STOCK, D)
     assert aufrufe["handy"]["data"] == {"url": D["url"], "clickAction": D["url"]}
     assert "data" not in aufrufe["pn"]            # andere Dienste bekommen kein data-Feld
+
+
+def test_text_neues_tief():
+    from custom_components.dr37_lite import benachrichtigung as b
+    d = {"name": "X", "price": 9.0, "previous_price": 10.0, "currency": "EUR", "url": "https://s.example.org/p"}
+    titel, msg = b.text("new_low", d, True)
+    assert titel == "Neuer Tiefstpreis: X" and "9" in msg
+    titel, _ = b.text("new_low", d, False)
+    assert titel == "New lowest price: X"

@@ -38,5 +38,6 @@ EVENT_PRICE_DROP = "price_drop"
 EVENT_BACK_IN_STOCK = "back_in_stock"
 EVENT_OUT_OF_STOCK = "out_of_stock"
 EVENT_BELOW_LIMIT = "below_limit"
+EVENT_NEW_LOW = "new_low"
 
 DEFAULT_CURRENCY = "EUR"

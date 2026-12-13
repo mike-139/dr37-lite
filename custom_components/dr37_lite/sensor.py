@@ -15,7 +15,8 @@ from .entity import Dr37LiteEntity
 async def async_setup_entry(hass: HomeAssistant, entry: Dr37LiteConfigEntry,
                             async_add_entities: AddConfigEntryEntitiesCallback) -> None:
     c = entry.runtime_data
-    async_add_entities([PriceSensor(c), LowestSensor(c), StatusSensor(c), LastCheckSensor(c)])
+    async_add_entities([PriceSensor(c), LowestSensor(c), HighestSensor(c), DifferenceSensor(c),
+                        StatusSensor(c), LastCheckSensor(c)])
 
 
 class _PriceBase(Dr37LiteEntity, SensorEntity):
@@ -53,6 +54,35 @@ class LowestSensor(_PriceBase):
     @property
     def extra_state_attributes(self):
         return {"since": self.coordinator.data.lowest_at}
+
+
+class HighestSensor(_PriceBase):
+    """Hoechster Preis seit Beobachtung (beginnt mit der ersten Pruefung nach dem Einrichten)."""
+
+    def __init__(self, coordinator) -> None:
+        super().__init__(coordinator, "highest")
+
+    @property
+    def native_value(self):
+        return self.coordinator.data.highest
+
+    @property
+    def extra_state_attributes(self):
+        return {"since": self.coordinator.data.highest_at}
+
+
+class DifferenceSensor(_PriceBase):
+    """Aktueller Preis minus Preisgrenze; negativ heisst unter der Grenze. Ohne Grenze ohne Wert."""
+
+    def __init__(self, coordinator) -> None:
+        super().__init__(coordinator, "price_difference")
+
+    @property
+    def native_value(self):
+        preis, grenze = self.coordinator.data.price, self.coordinator.limit
+        if preis is None or grenze is None:
+            return None
+        return round(preis - grenze, 2)
 
 
 class StatusSensor(Dr37LiteEntity, SensorEntity):

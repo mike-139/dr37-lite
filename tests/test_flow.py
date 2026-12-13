@@ -122,7 +122,7 @@ async def test_ereignis_auf_dem_bus(hass, _kein_netz):
     _kein_netz["abruf"] = fetch.Abruf(fetch.OK, html=SEITE.replace("299.00", "240.00"), status=200)
     await e.runtime_data.async_refresh()
     await hass.async_block_till_done()
-    assert [x["type"] for x in ereignisse] == ["price_drop", "below_limit"]
+    assert [x["type"] for x in ereignisse] == ["price_drop", "new_low", "below_limit"]
     assert ereignisse[0]["name"] == "Drei" and ereignisse[0]["price"] == 240.0
 
 
@@ -216,7 +216,9 @@ async def test_anzeige_ohne_grenze_zeigt_preissenkung(hass, _kein_netz):
     _kein_netz["abruf"] = fetch.Abruf(fetch.OK, html=SEITE.replace("299.00", "240.00"), status=200)
     await e.runtime_data.async_refresh()
     await hass.async_block_till_done()
-    assert f"dr37_lite_{e.entry_id}_price_drop" in pn._async_get_or_create_notifications(hass)
+    n = pn._async_get_or_create_notifications(hass)
+    assert f"dr37_lite_{e.entry_id}_new_low" in n                    # genauere Meldung statt der Preissenkung
+    assert f"dr37_lite_{e.entry_id}_price_drop" not in n
 
 
 async def test_optionen_speichern_anzeige(hass, _kein_netz):
@@ -474,3 +476,150 @@ async def test_andere_einstellung_verschiebt_die_naechste_pruefung_nicht(hass, _
         blocking=True)
     await _tick(hass, freezer, minutes=3, seconds=40)             # 5:10 nach der Abstandsaenderung
     assert _kein_netz["n"] == n0 + 1
+
+
+async def _einrichten(hass, name, **extra):
+    e = MockConfigEntry(domain=DOMAIN, title="T", unique_id=f"u-{name}",
+                        data={"url": f"https://shop.example.org/p/{name}", "name": name, "interval": 60, **extra})
+    e.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(e.entry_id)
+    await hass.async_block_till_done()
+    return e
+
+
+async def _preis_setzen(hass, e, holen, preis):
+    holen["abruf"] = fetch.Abruf(fetch.OK, html=SEITE.replace("299.00", preis), status=200)
+    await e.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+
+
+async def test_hoechstpreis_steigt_nur_und_bleibt_sonst(hass, _kein_netz):
+    e = await _einrichten(hass, "Hoch")
+    sid = "sensor.dr37_lite_hoch_highest_price"
+    assert hass.states.get(sid).state == "299.0"
+    await _preis_setzen(hass, e, _kein_netz, "320.00")
+    assert hass.states.get(sid).state == "320.0"
+    since = hass.states.get(sid).attributes["since"]
+    assert since
+    await _preis_setzen(hass, e, _kein_netz, "250.00")
+    assert hass.states.get(sid).state == "320.0" and hass.states.get(sid).attributes["since"] == since
+    assert hass.states.get("sensor.dr37_lite_hoch_lowest_price").state == "250.0"
+
+
+async def test_alte_gespeicherte_daten_ohne_hoechstpreis_laden(hass, _kein_netz, hass_storage):
+    hass_storage["dr37_lite.alt1"] = {"version": 1, "key": "dr37_lite.alt1", "data": {
+        "price": 280.0, "available": True, "currency": "EUR", "title": "Alt", "lowest": 270.0,
+        "lowest_at": "2026-12-01T10:00:00+00:00", "status": "ok", "detail": "",
+        "checked_at": "2026-12-01T10:00:00+00:00", "last_ok_at": "2026-12-01T10:00:00+00:00"}}
+    e = MockConfigEntry(domain=DOMAIN, title="T", unique_id="u-alt", entry_id="alt1",
+                        data={"url": "https://shop.example.org/p/alt", "name": "Alt", "interval": 60})
+    e.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(e.entry_id)
+    await hass.async_block_till_done()
+    # Hoechstpreis beginnt mit dem Preis der ersten Pruefung nach dem Update, der Tiefstpreis bleibt
+    assert hass.states.get("sensor.dr37_lite_alt_highest_price").state == "299.0"
+    assert hass.states.get("sensor.dr37_lite_alt_lowest_price").state == "270.0"
+
+
+async def test_differenz_zum_zielpreis(hass, _kein_netz):
+    e = await _einrichten(hass, "Diff", price_limit=250.0)
+    sid = "sensor.dr37_lite_diff_difference_to_price_limit"
+    assert hass.states.get(sid).state == "49.0"                 # 299 - 250
+    await _preis_setzen(hass, e, _kein_netz, "240.00")
+    assert hass.states.get(sid).state == "-10.0"                # unter der Grenze: negativ
+    await e.runtime_data.async_setze(price_limit=0)             # 0 = keine Grenze
+    await hass.async_block_till_done()
+    assert hass.states.get(sid).state == "unknown"
+
+
+async def test_ereignis_neues_tief_auf_dem_bus(hass, _kein_netz):
+    e = await _einrichten(hass, "Tief")
+    ereignisse = []
+
+    @callback
+    def _merken(ev):
+        ereignisse.append(ev.data["type"])
+    hass.bus.async_listen("dr37_lite_event", _merken)
+    await _preis_setzen(hass, e, _kein_netz, "280.00")
+    await _preis_setzen(hass, e, _kein_netz, "290.00")          # gestiegen: nichts
+    await _preis_setzen(hass, e, _kein_netz, "285.00")          # gesunken, aber nicht unter 280: nur Preissenkung
+    assert ereignisse == ["price_drop", "new_low", "price_drop"]
+
+
+BILD_SEITE = SEITE.replace("<title>", '<meta property="og:image" content="https://cdn.example.org/foto.png"><title>')
+PNG_DATEN = b"\x89PNG\r\n\x1a\n" + b"0" * 50
+
+
+async def test_produktfoto_wird_geladen_und_nur_bei_neuer_adresse_neu(hass, _kein_netz):
+    from homeassistant.components.image import async_get_image
+    from homeassistant.exceptions import HomeAssistantError
+    geladen = []
+
+    async def _bild(_hass, url):
+        geladen.append(url)
+        return PNG_DATEN, "image/png"
+    _kein_netz["abruf"] = fetch.Abruf(fetch.OK, html=BILD_SEITE, status=200)
+    with patch("custom_components.dr37_lite.fetch.bild_holen", _bild):
+        e = await _einrichten(hass, "Foto")
+        eid = "image.dr37_lite_foto_photo"
+        bild = await async_get_image(hass, eid)
+        assert bild.content == PNG_DATEN and bild.content_type == "image/png"
+        await async_get_image(hass, eid)
+        assert geladen == ["https://cdn.example.org/foto.png"]          # zweiter Zugriff aus dem Zwischenspeicher
+        _kein_netz["abruf"] = fetch.Abruf(fetch.OK, html=BILD_SEITE.replace("foto.png", "neu.png"), status=200)
+        await e.runtime_data.async_refresh()
+        await hass.async_block_till_done()
+        await async_get_image(hass, eid)
+        assert geladen[-1] == "https://cdn.example.org/neu.png" and len(geladen) == 2
+
+
+async def test_produktfoto_ohne_bild_auf_der_seite(hass, _kein_netz):
+    from homeassistant.components.image import async_get_image
+    from homeassistant.exceptions import HomeAssistantError
+    await _einrichten(hass, "OhneFoto")
+    with pytest.raises(HomeAssistantError):
+        await async_get_image(hass, "image.dr37_lite_ohnefoto_photo")
+
+
+async def test_produktfoto_nicht_waehrend_der_pause_nach_ablehnung(hass, _kein_netz):
+    from homeassistant.components.image import async_get_image
+    from homeassistant.exceptions import HomeAssistantError
+    from custom_components.dr37_lite import drossel
+
+    async def _bild(_hass, url):
+        raise AssertionError("wuerde laden")
+    _kein_netz["abruf"] = fetch.Abruf(fetch.OK, html=BILD_SEITE, status=200)
+    with patch("custom_components.dr37_lite.fetch.bild_holen", _bild):
+        await _einrichten(hass, "Pause")
+        drossel.fuer(hass)._pause_bis["cdn.example.org"] = __import__("time").monotonic() + 600
+        with pytest.raises(HomeAssistantError):
+            await async_get_image(hass, "image.dr37_lite_pause_photo")
+
+
+async def test_diagnose_ohne_adressen_und_zugangsdaten(hass, _kein_netz):
+    import json
+    from custom_components.dr37_lite import diagnostics
+    _kein_netz["abruf"] = fetch.Abruf(fetch.OK, html=BILD_SEITE, status=200)
+    e = await _einrichten(hass, "Diag", price_limit=250.0, notify_service=["mobile_app_mikes_handy"])
+    d = await diagnostics.async_get_config_entry_diagnostics(hass, e)
+    text = json.dumps(d, default=str)
+    assert "shop.example.org" not in text and "cdn.example.org" not in text      # keine Adresse
+    assert "mobile_app_mikes_handy" not in text                                  # kein Dienstname
+    assert d["daten"]["status"] == "ok" and d["daten"]["price"] == 299.0
+    assert d["daten"]["highest"] == 299.0 and d["daten"]["image_url"] == "**REDACTED**"
+    assert d["einstellungen"]["price_limit"] == 250.0 and d["einstellungen"]["url"] == "**REDACTED**"
+    assert d["pause_rest_sekunden"] == 0
+    from custom_components.dr37_lite import drossel
+    drossel.fuer(hass)._pause_bis["shop.example.org"] = __import__("time").monotonic() + 600
+    d = await diagnostics.async_get_config_entry_diagnostics(hass, e)
+    assert 590 <= d["pause_rest_sekunden"] <= 600
+
+
+async def test_diagnose_zeigt_die_ursache_bei_blockade(hass, _kein_netz):
+    from custom_components.dr37_lite import diagnostics
+    _kein_netz["abruf"] = fetch.Abruf(fetch.OK, html=SEITE, status=200)
+    e = await _einrichten(hass, "Blockiert")
+    _kein_netz["abruf"] = fetch.Abruf(fetch.BLOCKIERT, status=429, meldung="HTTP 429, Wartezeit laut Webseite: 60", wartezeit=60)
+    await e.runtime_data.async_refresh()
+    d = await diagnostics.async_get_config_entry_diagnostics(hass, e)
+    assert d["daten"]["status"] == "blocked" and "429" in d["daten"]["detail"]

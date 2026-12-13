@@ -61,3 +61,27 @@ def test_waehrung_und_titel():
             '"availability":"https://schema.org/InStock"}}</script></head></html>')
     m = parser.messen(html)
     assert m.waehrung == "CHF" and m.titel == "Test Produkt" and m.preis == Decimal("9.5")
+
+
+def _seite(kopf):
+    return f"<html><head>{kopf}</head><body></body></html>"
+
+
+def test_bild_aus_open_graph_und_json_ld():
+    og = parser.messen(_seite('<meta property="og:image" content="https://cdn.example.org/a.jpg">'))
+    assert og.bild == "https://cdn.example.org/a.jpg"
+    ld = '<script type="application/ld+json">{"@type":"Product","image":%s,"offers":{"price":"5"}}</script>'
+    assert parser.messen(_seite(ld % '"https://cdn.example.org/b.jpg"')).bild == "https://cdn.example.org/b.jpg"
+    assert parser.messen(_seite(ld % '["https://cdn.example.org/c.jpg","https://cdn.example.org/d.jpg"]')).bild \
+        == "https://cdn.example.org/c.jpg"
+    assert parser.messen(_seite(ld % '{"@type":"ImageObject","url":"https://cdn.example.org/e.jpg"}')).bild \
+        == "https://cdn.example.org/e.jpg"
+
+
+def test_bild_relativ_wird_aufgeloest_und_nur_https_gilt():
+    rel = _seite('<meta property="og:image" content="/img/x.png">')
+    assert parser.messen(rel, "https://shop.example.org/p/1").bild == "https://shop.example.org/img/x.png"
+    assert parser.messen(rel).bild is None                      # ohne Seitenadresse nicht aufloesbar
+    assert parser.messen(_seite('<meta property="og:image" content="http://cdn.example.org/a.jpg">')).bild is None
+    assert parser.messen(_seite('<meta property="og:image" content="javascript:alert(1)">')).bild is None
+    assert parser.messen(_seite("")).bild is None

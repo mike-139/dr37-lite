@@ -11,6 +11,7 @@ from .const import (
     DOMAIN,
     EVENT_BACK_IN_STOCK,
     EVENT_BELOW_LIMIT,
+    EVENT_NEW_LOW,
     EVENT_OUT_OF_STOCK,
     EVENT_PRICE_DROP,
 )
@@ -45,6 +46,9 @@ def text(art: str, d: dict[str, Any], de: bool) -> tuple[str, str]:
     grenze = _preis(d.get("limit"), w, de)
     if art == EVENT_PRICE_DROP:
         titel = f"Preis gesunken: {name}" if de else f"Price dropped: {name}"
+        zeile = f"{alt} -> {neu}"
+    elif art == EVENT_NEW_LOW:
+        titel = f"Neuer Tiefstpreis: {name}" if de else f"New lowest price: {name}"
         zeile = f"{alt} -> {neu}"
     elif art == EVENT_BELOW_LIMIT:
         titel = f"Preisgrenze erreicht: {name}" if de else f"Price limit reached: {name}"

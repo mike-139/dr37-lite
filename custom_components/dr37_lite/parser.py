@@ -15,6 +15,7 @@ import re
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 from typing import Any, Optional
+from urllib.parse import urljoin, urlsplit
 
 from bs4 import BeautifulSoup
 
@@ -29,6 +30,7 @@ class Messung:
     waehrung: Optional[str] = None
     titel: Optional[str] = None
     verfuegbar: Optional[bool] = None
+    bild: Optional[str] = None
     signale: dict = field(default_factory=dict)
     vollstaendig: bool = False
 
@@ -223,7 +225,40 @@ def _titel(soup: BeautifulSoup) -> Optional[str]:
     return (t or "").strip()[:200] or None
 
 
-def messen(html: str) -> Messung:
+def _bild_adresse(wert: Any, basis: Optional[str]) -> Optional[str]:
+    """Absolute https-Adresse eines Bildes aus JSON-LD-Angabe (Text, Liste oder ImageObject)."""
+    if isinstance(wert, list):
+        wert = wert[0] if wert else None
+    if isinstance(wert, dict):
+        wert = wert.get("url") or wert.get("contentUrl")
+    if not isinstance(wert, str) or not wert.strip():
+        return None
+    roh = wert.strip()
+    try:
+        url = urljoin(basis, roh) if basis else roh
+        teile = urlsplit(url)
+    except ValueError:
+        return None
+    if teile.scheme != "https" or not teile.hostname or len(url) > 2000:
+        return None
+    return url
+
+
+def _bild(soup: BeautifulSoup, basis: Optional[str]) -> Optional[str]:
+    for tag in soup.find_all("script", attrs={"type": "application/ld+json"}):
+        try:
+            daten = json.loads(tag.string or "")
+        except (json.JSONDecodeError, TypeError):
+            continue
+        for obj in _knoten(daten):
+            if PRODUKT_TYPEN.intersection(_typ(obj)) and obj.get("image"):
+                url = _bild_adresse(obj["image"], basis)
+                if url:
+                    return url
+    return _bild_adresse(_meta(soup, "og:image"), basis)
+
+
+def messen(html: str, basis: Optional[str] = None) -> Messung:
     soup = BeautifulSoup(html or "", "html.parser")
     m = Messung()
     preis, verf = _schema(soup)
@@ -255,5 +290,6 @@ def messen(html: str) -> Messung:
     m.preis = preis
     m.waehrung = _waehrung(soup)
     m.titel = _titel(soup)
+    m.bild = _bild(soup, basis)
     m.vollstaendig = preis is not None or m.verfuegbar is not None
     return m
