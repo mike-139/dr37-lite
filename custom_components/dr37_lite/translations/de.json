@@ -11,7 +11,7 @@
           "price_limit": "Preisgrenze (optional)",
           "agb_ok": "Ich bin dafür verantwortlich, die Bedingungen der Webseite einzuhalten",
           "notify_service": "Benachrichtigen über (optional, mehrere möglich)",
-          "persistent_notification": "Zusätzlich in Home Assistant unter Benachrichtigungen anzeigen",
+          "persistent_notification": "Zusätzlich in Benachrichtigungen anzeigen",
           "drop_start": "Drop-Zeitfenster: Beginn (Uhrzeit, optional)",
           "drop_end": "Drop-Zeitfenster: Ende (Uhrzeit, optional)",
           "drop_interval": "Prüfen im Zeitfenster alle (Minuten)",
@@ -57,7 +57,7 @@
           "interval": "Prüfen alle (Minuten)",
           "price_limit": "Preisgrenze (optional)",
           "notify_service": "Benachrichtigen über (optional, mehrere möglich)",
-          "persistent_notification": "Zusätzlich in Home Assistant unter Benachrichtigungen anzeigen",
+          "persistent_notification": "Zusätzlich in Benachrichtigungen anzeigen",
           "drop_start": "Drop-Zeitfenster: Beginn (Uhrzeit, optional)",
           "drop_end": "Drop-Zeitfenster: Ende (Uhrzeit, optional)",
           "drop_interval": "Prüfen im Zeitfenster alle (Minuten)",
@@ -136,7 +136,7 @@
     },
     "switch": {
       "persistent_notification": {
-        "name": "Zusätzlich in Home Assistant unter Benachrichtigungen anzeigen"
+        "name": "Zusätzlich in Benachrichtigungen anzeigen"
       }
     },
     "image": {

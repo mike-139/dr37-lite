@@ -11,7 +11,7 @@
           "price_limit": "Price limit (optional)",
           "agb_ok": "I am responsible for complying with the terms of the website",
           "notify_service": "Notify via (optional, several allowed)",
-          "persistent_notification": "Also show in Home Assistant under Notifications",
+          "persistent_notification": "Also show in Notifications",
           "drop_start": "Drop window: start (time, optional)",
           "drop_end": "Drop window: end (time, optional)",
           "drop_interval": "Check interval during the window (minutes)",
@@ -57,7 +57,7 @@
           "interval": "Check every (minutes)",
           "price_limit": "Price limit (optional)",
           "notify_service": "Notify via (optional, several allowed)",
-          "persistent_notification": "Also show in Home Assistant under Notifications",
+          "persistent_notification": "Also show in Notifications",
           "drop_start": "Drop window: start (time, optional)",
           "drop_end": "Drop window: end (time, optional)",
           "drop_interval": "Check interval during the window (minutes)",
@@ -136,7 +136,7 @@
     },
     "switch": {
       "persistent_notification": {
-        "name": "Also show in Home Assistant under Notifications"
+        "name": "Also show in Notifications"
       }
     },
     "image": {

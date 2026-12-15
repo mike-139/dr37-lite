@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.3.8
+
+- Der Schalter heißt jetzt „Zusätzlich in Benachrichtigungen anzeigen“ (englisch „Also show in Notifications“), im Einrichtungsdialog, unter *Konfigurieren* und am Gerät. Bestehende Artikel behalten ihre bisherige Entitäts-ID, nur die angezeigte Beschriftung ändert sich; neu angelegte Artikel erhalten die ID mit dem neuen Namen.
+
 ## 0.3.7
 
 - Differenz zur Preisgrenze (Euro und Prozent) ist jetzt die Ersparnis: Preisgrenze minus Preis, positiv, Prozent bezogen auf den aktuellen Preis (Grenze 1000, Preis 900 ergibt 100 Euro und 11,1 Prozent). Beide Sensoren gibt es nur, solange eine Preisgrenze gesetzt ist und der Preis auf oder unter ihr liegt; liegt der Preis darüber, werden sie ausgeblendet und erscheinen wieder, sobald er darunter fällt. Bisher zeigten sie auch über der Grenze einen Wert (negativ). Wer die Sensoren in Dashboards oder Automationen benutzt: Das Vorzeichen ist umgekehrt.

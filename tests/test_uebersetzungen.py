@@ -12,3 +12,13 @@ def _lade(sprache: str) -> dict:
 def test_verfuegbar_zeigt_ja_und_nein():
     assert _lade("de")["entity"]["binary_sensor"]["available"]["state"] == {"on": "Ja", "off": "Nein"}
     assert _lade("en")["entity"]["binary_sensor"]["available"]["state"] == {"on": "Yes", "off": "No"}
+
+
+def test_schalter_anzeige_in_benachrichtigungen_kurz_benannt():
+    for sprache, text in (("de", "Zusätzlich in Benachrichtigungen anzeigen"),
+                          ("en", "Also show in Notifications")):
+        d = _lade(sprache)
+        assert d["entity"]["switch"]["persistent_notification"]["name"] == text
+        for schritt in ("user", "init"):
+            pfad = d["config"]["step"].get(schritt) if schritt == "user" else d["options"]["step"].get(schritt)
+            assert pfad["data"]["persistent_notification"] == text

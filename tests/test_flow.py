@@ -362,7 +362,7 @@ async def test_zahlenfelder_und_schalter_ohne_neuladen(hass, _kein_netz):
     c = e.runtime_data
     grenze = "number.dr37_lite_siebzehn_price_limit"
     abstand = "number.dr37_lite_siebzehn_check_interval"
-    schalter = "switch.dr37_lite_siebzehn_also_show_in_home_assistant_under_notifications"
+    schalter = "switch.dr37_lite_siebzehn_also_show_in_notifications"
     assert float(hass.states.get(grenze).state) == 250.0
     assert float(hass.states.get(abstand).state) == 60
     assert hass.states.get(schalter).state == "off"
@@ -474,7 +474,7 @@ async def test_andere_einstellung_verschiebt_die_naechste_pruefung_nicht(hass, _
     await hass.services.async_call("number", "set_value", {
         "entity_id": "number.dr37_lite_einundzwanzig_price_limit", "value": 30}, blocking=True)
     await hass.services.async_call("switch", "turn_on", {
-        "entity_id": "switch.dr37_lite_einundzwanzig_also_show_in_home_assistant_under_notifications"},
+        "entity_id": "switch.dr37_lite_einundzwanzig_also_show_in_notifications"},
         blocking=True)
     await _tick(hass, freezer, minutes=3, seconds=40)             # 5:10 nach der Abstandsaenderung
     assert _kein_netz["n"] == n0 + 1

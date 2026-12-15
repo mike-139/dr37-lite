@@ -106,7 +106,7 @@ ausverkauft ist. Die Nachricht enthält Titel, Preise und Adresse. Bei Diensten
 der Home-Assistant-App öffnet ein Tipp auf die Meldung die Artikelseite. Lass
 das Feld leer, wenn du nur die Ereignisse oder eigene Automationen nutzen willst.
 
-Mit „Zusätzlich in Home Assistant unter Benachrichtigungen anzeigen“ erscheint
+Mit „Zusätzlich in Benachrichtigungen anzeigen“ erscheint
 jede Meldung auch in der Seitenleiste unter *Benachrichtigungen* und bleibt
 dort, bis du sie wegklickst. Pro Artikel und Meldungsart steht nur die
 neueste. Das geht auch ohne gewählten Benachrichtigungsdienst.
