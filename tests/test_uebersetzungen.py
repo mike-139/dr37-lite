@@ -31,3 +31,9 @@ def test_fehlermeldung_ohne_benachrichtigung_in_beiden_sprachen():
 
 def test_englischer_titel_der_bestaetigung():
     assert _lade("en")["config"]["step"]["confirm"]["title"] == "Product found"
+
+
+def test_bestaetigung_nennt_den_knopf_der_jeweiligen_oberflaeche():
+    assert "„OK“" in _lade("de")["config"]["step"]["confirm"]["description"]
+    text = _lade("en")["config"]["step"]["confirm"]["description"]
+    assert "Submit" in text and "OK" not in text

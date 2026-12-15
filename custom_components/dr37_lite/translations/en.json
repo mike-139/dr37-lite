@@ -31,7 +31,7 @@
       },
       "confirm": {
         "title": "Product found",
-        "description": "{name}\n\nPrice: {price}\nAvailable: {available}\n\nConfirm with OK to start watching."
+        "description": "{name}\n\nPrice: {price}\nAvailable: {available}\n\nSelect Submit to start watching."
       }
     },
     "error": {
