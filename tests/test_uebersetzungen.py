@@ -22,3 +22,12 @@ def test_schalter_anzeige_in_benachrichtigungen_kurz_benannt():
         for schritt in ("user", "init"):
             pfad = d["config"]["step"].get(schritt) if schritt == "user" else d["options"]["step"].get(schritt)
             assert pfad["data"]["persistent_notification"] == text
+
+
+def test_fehlermeldung_ohne_benachrichtigung_in_beiden_sprachen():
+    for sprache in ("de", "en"):
+        assert _lade(sprache)["exceptions"]["no_notification"]["message"].strip()
+
+
+def test_englischer_titel_der_bestaetigung():
+    assert _lade("en")["config"]["step"]["confirm"]["title"] == "Product found"

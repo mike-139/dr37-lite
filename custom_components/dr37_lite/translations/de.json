@@ -145,6 +145,11 @@
       }
     }
   },
+  "exceptions": {
+    "no_notification": {
+      "message": "Keine Benachrichtigung eingestellt. Beim Artikel unter Konfigurieren einen Dienst bei „Benachrichtigen über“ wählen oder die Anzeige in Benachrichtigungen einschalten."
+    }
+  },
   "services": {
     "check_all": {
       "name": "Alle jetzt prüfen",

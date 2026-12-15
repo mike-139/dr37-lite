@@ -165,7 +165,9 @@ class Dr37LiteConfigFlow(ConfigFlow, domain=DOMAIN):
             return self.async_create_entry(title=f"DR37-Lite {self._data[CONF_NAME]}", data=self._data)
         m = self._preview
         preis = "-" if m is None or m.preis is None else f"{m.preis:.2f} {m.waehrung or 'EUR'}"
-        verf = "?" if m is None or m.verfuegbar is None else ("ja" if m.verfuegbar else "nein")
+        deutsch = str(self.hass.config.language or "").lower().startswith("de")
+        ja, nein = ("ja", "nein") if deutsch else ("Yes", "No")
+        verf = "?" if m is None or m.verfuegbar is None else (ja if m.verfuegbar else nein)
         return self.async_show_form(
             step_id="confirm",
             description_placeholders={"name": self._data[CONF_NAME], "price": preis, "available": verf},

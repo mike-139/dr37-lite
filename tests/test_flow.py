@@ -760,3 +760,37 @@ async def test_verlauf_ohne_recorder_spaeter_erneut(hass, _kein_netz, hass_stora
     await hass.async_block_till_done()
     assert hass.states.get("sensor.dr37_lite_v3_highest_price").state == "299.0"
     assert e.runtime_data.data.verlauf_geprueft is False        # beim naechsten Start nochmal versuchen
+
+
+async def test_bestaetigung_verfuegbar_folgt_der_sprache(hass):
+    for sprache, erwartet in (("en", "Yes"), ("de", "ja")):
+        hass.config.language = sprache
+        r = await _start(hass, url=f"https://shop.example.org/p/{sprache}")
+        assert r["description_placeholders"]["available"] == erwartet
+        hass.config_entries.flow.async_abort(r["flow_id"])
+
+
+async def test_geraetemodell_folgt_der_sprache(hass):
+    from homeassistant.helpers import device_registry as dr
+    for sprache, erwartet, nr in (("en", "Product page", 31), ("de", "Produktseite", 32)):
+        hass.config.language = sprache
+        e = MockConfigEntry(domain=DOMAIN, title="T", unique_id=f"u{nr}",
+                            data={"url": f"https://shop.example.org/p/{nr}", "name": f"Gerät {nr}", "interval": 60})
+        e.add_to_hass(hass)
+        assert await hass.config_entries.async_setup(e.entry_id)
+        await hass.async_block_till_done()
+        geraet = dr.async_get(hass).async_get_device_by_identifier((DOMAIN, e.entry_id), e.entry_id)
+        assert geraet is not None and geraet.model == erwartet
+
+
+async def test_testmeldung_fehler_kommt_aus_den_uebersetzungen(hass, _kein_netz):
+    from homeassistant.exceptions import ServiceValidationError
+    e = MockConfigEntry(domain=DOMAIN, title="T", unique_id="u33",
+                        data={"url": "https://shop.example.org/p/33", "name": "DreiDrei", "interval": 60})
+    e.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(e.entry_id)
+    await hass.async_block_till_done()
+    with pytest.raises(ServiceValidationError) as fehler:
+        await hass.services.async_call(DOMAIN, "test_notification", blocking=True)
+    assert fehler.value.translation_domain == DOMAIN
+    assert fehler.value.translation_key == "no_notification"

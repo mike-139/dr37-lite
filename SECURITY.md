@@ -1,24 +1,26 @@
-# Sicherheit
+# Security
 
-## Schwachstelle melden
+English | [Deutsch](SECURITY.de.md)
 
-Bitte **nicht** als öffentliches Issue. Nutze auf GitHub unter *Security →
-Report a vulnerability* (Private Vulnerability Reporting) dieses Repositorys.
-Schreib dazu, welche Version betroffen ist und wie sich das Problem
-nachvollziehen lässt. DR-37 Lite ist ein Hobbyprojekt ohne Garantie.
+## Reporting a vulnerability
 
-## Unterstützte Versionen
+Please do **not** open a public issue. On GitHub, use *Security → Report a
+vulnerability* (Private Vulnerability Reporting) in this repository. Include
+which version is affected and how the problem can be reproduced. DR-37 Lite is a
+hobby project without any warranty.
 
-Nur das jeweils neueste Release bekommt Korrekturen.
+## Supported versions
 
-## Was DR-37 Lite absichert
+Only the latest release receives fixes.
 
-* Abrufe nur zu öffentlichen `https://`-Adressen, auch bei Weiterleitungen (Schutz vor Zugriffen aufs Heimnetz).
-* Keine Zugangsdaten in Adressen, keine Anmeldung bei Shops, keine gespeicherten Geheimnisse.
-* Begrenzte Seitengröße und Wartezeit beim Abruf.
-* Bot-Prüfungen werden nie umgangen.
+## What DR-37 Lite protects
 
-## Restrisiko
+* Requests only to public `https://` addresses, also after redirects (protection against access to your home network).
+* No credentials in addresses, no sign-in to shops, no stored secrets.
+* Limited page size and waiting time when fetching.
+* Bot checks are never bypassed.
 
-Zwischen Namensauflösung und Verbindung liegt ein kurzes Zeitfenster
-(DNS-Rebinding).
+## Residual risk
+
+There is a short time window between name resolution and connection
+(DNS rebinding).

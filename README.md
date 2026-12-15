@@ -2,204 +2,212 @@
 
 # DR-37 Lite
 
-DR-37 Lite beobachtet Preis und Verfügbarkeit einer Produktseite direkt in
-Home Assistant. Du brauchst dafür keinen extra Server und keinen Browser, und
-gekauft wird nie etwas. Du trägst die Adresse ein, die Integration liest Preis
-und Lagerstand selbst aus und legt Sensoren und Ereignisse an, auf die du mit
-Automationen reagieren kannst.
+English | [Deutsch](README.de.md)
 
-Das große Gegenstück ist [DR-37](https://github.com/mike-139/dr37), ein eigener
-Dienst mit Weboberfläche, Browser-Abruf und Kaufautomatik. DR-37 Lite ist die
-kleine Variante für Home Assistant.
+## Donate
 
-## Bitte zuerst lesen
+DR-37 Lite is free. If it is useful to you, I would be happy about a coffee:
 
-Du nutzt DR-37 Lite auf eigene Verantwortung.
+[![Buy Me A Coffee](https://cdn.buymeacoffee.com/buttons/default-blue.png)](https://buymeacoffee.com/mike139)
 
-Es gibt keine Garantie und keine Haftung, weder für die Funktion noch für
-Fehler und deren Folgen. Das gilt auch für falsch erkannte Preise oder
-Verfügbarkeiten und für verpasste oder doppelte Meldungen.
+## What it is
 
-Sperren durch Webseiten oder Shops, etwa eine Sperre deiner IP-Adresse wegen
-zu vieler Abrufe, gehen allein auf deine Verantwortung.
-Dafür haftet niemand außer dir.
+DR-37 Lite watches the price and availability of a product page right inside
+Home Assistant. You need no extra server and no browser, and it never buys
+anything. You enter the address, the integration reads price and stock itself
+and creates sensors and events that you can react to with automations.
 
-Die Nutzungsbedingungen der Webseiten musst du selbst prüfen. Viele Seiten
-schränken automatische Abrufe ein oder verbieten sie. Schau dir das bei jeder
-Seite an, die du einträgst. Wähle auch keine zu kurzen Abstände: Der kleinste
-Wert ist 1 Minute, der Standard 60. Unter 5 Minuten wird eine Sperre deutlich
-wahrscheinlicher, ebenso bei vielen Artikeln. Zeigt der Status „Blockiert“,
-nimm einen größeren Abstand. Beim Anlegen bestätigst du, dass du dafür
-verantwortlich bist.
+The bigger counterpart is [DR-37](https://github.com/mike-139/dr37), a separate
+service with a web interface, browser-based fetching and automatic purchasing.
+DR-37 Lite is the small variant for Home Assistant.
 
-Bot-Prüfungen werden nicht umgangen. Zeigt eine Seite statt des Produkts eine
-Prüfung (CAPTCHA, „Zugriff verweigert“), meldet die Integration „Blockiert“ und
-ändert nichts. Diese Seite lässt sich dann mit DR-37 Lite nicht beobachten.
+## Please read first
 
-Es gibt auch sonst keine Umgehung von Schutzmaßnahmen: keine Proxys, keine
-wechselnden Adressen, kein Lösen von CAPTCHAs, keine Anmeldung, keine Konten.
-Lehnt eine Webseite einen Abruf ab (zum Beispiel mit HTTP 403 oder 429),
-pausiert die Integration für diese Webseite und versucht es nicht anders.
-Abrufe an dieselbe Webseite laufen nacheinander, mit mindestens 10 Sekunden
-Abstand. Als Kennzeichen (User-Agent) nutzt der Abruf das eines üblichen
-Browsers, damit die Seite so ausgeliefert wird, wie ein Besucher sie sieht.
-Weiter verstellt sich nichts.
+You use DR-37 Lite at your own risk.
 
-DR-37 Lite ist ein unabhängiges Projekt. Namen und Marken gehören ihren
-Inhabern. Es gibt keine Zusammenarbeit mit den beobachteten Webseiten oder
-Shops und keine Billigung durch sie.
+There is no warranty and no liability, neither for how it works nor for errors
+and their consequences. This also covers wrongly detected prices or
+availability and missed or duplicate messages.
 
-Gedacht ist die Integration für den privaten Gebrauch.
+Blocks by websites or shops, for example a ban of your IP address because of
+too many requests, are entirely your own responsibility. Nobody but you is
+liable for that.
 
-Ob ein Abruf erlaubt ist, hängt von den Bedingungen der Webseite und vom
-geltenden Recht ab. Das zu prüfen liegt in der Verantwortung des Benutzers. Vor
-dem Anlegen eines Artikels bestätigst du deshalb, dass du für die Einhaltung
-der Bedingungen der jeweiligen Webseite verantwortlich bist.
+You have to check the terms of use of the websites yourself. Many sites
+restrict automated requests or forbid them. Check this for every site you add.
+Also do not choose intervals that are too short: the smallest value is 1
+minute, the default is 60. Below 5 minutes a block becomes much more likely,
+and so it does with many items. If the status shows "Blocked (bot check)",
+choose a longer interval. When you add an item, you confirm that you are
+responsible for this.
 
-## Was sie kann
+Bot checks are not bypassed. If a page shows a check instead of the product
+(CAPTCHA, "Access denied"), the integration reports "Blocked (bot check)" and
+changes nothing. That page cannot be watched with DR-37 Lite.
 
-Beim Anlegen gibst du Adresse, Name, Prüfabstand und optional eine Preisgrenze
-in Euro an. Die Seite wird einmal abgerufen, und du siehst gleich, was gefunden
-wurde.
+Nothing else is circumvented either: no proxies, no changing addresses, no
+solving of CAPTCHAs, no sign-in, no accounts. If a website refuses a request
+(for example with HTTP 403 or 429), the integration pauses for that website
+and does not try another way. Requests to the same website run one after
+another, at least 10 seconds apart. The request uses the User-Agent of an
+ordinary browser, so that the page is delivered the way a visitor sees it.
+Nothing else is disguised.
 
-Pro Artikel entsteht ein Gerät mit diesen Einträgen:
+DR-37 Lite is an independent project. Names and trademarks belong to their
+owners. There is no cooperation with the watched websites or shops and no
+endorsement by them.
 
-* Preis, mit der Währung aus der Seite
-* Tiefstpreis und Höchstpreis seit Beginn der Beobachtung, der Zeitpunkt steht
-  im Attribut `since`. Den Höchstpreis trägt die Integration beim ersten Start
-  nach dem Update einmal aus dem Verlauf von Home Assistant nach, soweit dort
-  noch etwas gespeichert ist.
-* Ersparnis in Euro und in Prozent des aktuellen Preises (Grenze minus Preis,
-  also positiv). Beide Sensoren gibt es nur, solange eine Preisgrenze gesetzt ist
-  und der Preis auf oder unter ihr liegt. Liegt er darüber, sind sie
-  ausgeblendet. Beispiel: Grenze 30, Preis 27 ergibt 3 Euro und 11,1 Prozent.
-* Foto, falls die Produktseite ein Bild angibt
-* Verfügbar (an oder aus)
-* Quelle (In Ordnung, Blockiert, Nicht lesbar, Abruf fehlgeschlagen und so weiter)
-* ein Knopf „Jetzt prüfen“
-* Einstellungen direkt auf der Geräteseite: Preisgrenze (Zahlenfeld, 0 heißt
-  keine Grenze), Prüfabstand (Zahlenfeld) und ein Schalter für die Anzeige in
+The integration is meant for private use.
+
+Whether a request is allowed depends on the terms of the website and on the
+applicable law. Checking this is the responsibility of the user. Before you add
+an item, you therefore confirm that you are responsible for complying with the
+terms of the respective website.
+
+## What it can do
+
+When you add an item, you enter the address, a name, the check interval and
+optionally a price limit in euros. The page is fetched once, and you see right
+away what was found.
+
+Each item becomes a device with these entries:
+
+* Price, with the currency from the page
+* Lowest price and highest price since the watching began; the time is in the
+  attribute `since`. On the first start after the update, the integration fills
+  in the highest price once from the Home Assistant history, as far as anything
+  is still stored there.
+* Savings in euros and in percent of the current price (limit minus price, so
+  positive). They are named "Difference to price limit" and "Difference to price limit
+  percent" and exist only while a price limit is set and the price is at or
+  below it. If the price is above the limit, they are hidden. Example: limit 30, price 27 gives 3 euros
+  and 11.1 percent.
+* Photo, if the product page specifies an image
+* Available (on or off)
+* Source (OK, Blocked (bot check), Not readable, Fetch failed and so on)
+* A "Check now" button
+* Settings right on the device page: price limit (number field, 0 means no
+  limit), check interval (number field) and a switch for showing messages in
   Home Assistant
 
-### Ereignisse
+### Events
 
-Die Integration löst `dr37_lite_event` aus, das Feld `type` sagt, worum es geht:
+The integration fires `dr37_lite_event`; the field `type` tells you what it is
+about:
 
-* `price_drop`: der Preis ist gesunken
-* `new_low`: der Preis liegt unter dem bisherigen Tiefstpreis (kommt zusätzlich
-  zu `price_drop`)
-* `back_in_stock` und `out_of_stock`: die Verfügbarkeit hat gewechselt
-* `below_limit`: die Preisgrenze wurde erreicht oder unterschritten, und der
-  Artikel ist nicht ausverkauft
+* `price_drop`: the price has dropped
+* `new_low`: the price is below the previous lowest price (fires in addition
+  to `price_drop`)
+* `back_in_stock` and `out_of_stock`: the availability has changed
+* `below_limit`: the price limit was reached or undercut, and the item is not
+  sold out
 
-Die erste Messung und Zeiten, in denen die Seite nicht lesbar war, lösen nie ein
-Ereignis aus.
+The first measurement and times when the page could not be read never fire an
+event.
 
-### Benachrichtigungen
+### Notifications
 
-Du kannst dir Meldungen ohne eigene Automation schicken lassen. Wähle beim
-Einrichten oder unter *Konfigurieren* bei „Benachrichtigen über“ einen
-vorhandenen Benachrichtigungsdienst, zum Beispiel dein Handy (`mobile_app_…`).
-Du kannst mehrere wählen. Gesendet wird bei Preissenkung (nur ohne Preisgrenze),
-bei erreichter Preisgrenze, wenn der Artikel wieder verfügbar ist und wenn er
-ausverkauft ist. Die Nachricht enthält Titel, Preise und Adresse. Bei Diensten
-der Home-Assistant-App öffnet ein Tipp auf die Meldung die Artikelseite. Lass
-das Feld leer, wenn du nur die Ereignisse oder eigene Automationen nutzen willst.
+You can have messages sent to you without writing an automation. When you set
+it up, or later under *Configure*, choose an existing notification service
+under "Notify via", for example your phone (`mobile_app_…`). You can choose
+several. A message is sent on a price drop (only without a price limit), when
+the price limit is reached, when the item is available again and when it is
+sold out. The message contains the title, prices and the address. With
+Home Assistant app services, tapping the message opens the item page. Leave
+the field empty if you only want the events or your own automations.
 
-Mit „Zusätzlich in Benachrichtigungen anzeigen“ erscheint
-jede Meldung auch in der Seitenleiste unter *Benachrichtigungen* und bleibt
-dort, bis du sie wegklickst. Pro Artikel und Meldungsart steht nur die
-neueste. Das geht auch ohne gewählten Benachrichtigungsdienst.
+With "Also show in Notifications" every message also appears in the sidebar
+under *Notifications* and stays there until you dismiss it. Only the newest
+message per item and type is kept. This also works without a chosen
+notification service.
 
-Die Aktion `dr37_lite.test_notification` schickt eine Beispielmeldung über die
-beim Artikel gewählten Dienste. Damit prüfst du den ganzen Weg, ohne auf eine
-Preisänderung zu warten.
+The action `dr37_lite.test_notification` sends an example message through the
+services chosen for the item. This lets you test the whole path without waiting
+for a price change.
 
-### Preisgrenze
+### Price limit
 
-Ist eine Preisgrenze gesetzt, meldet die Integration normale Preissenkungen
-nicht mehr, sondern erst, wenn der Preis die Grenze erreicht oder
-unterschreitet (und der Artikel nicht ausverkauft ist). „Wieder verfügbar“ und
-„ausverkauft“ kommen weiterhin. Ist der Artikel wieder lieferbar und der Preis
-liegt schon unter der Grenze, kommt nur die Meldung zur Preisgrenze.
+If a price limit is set, the integration no longer reports ordinary price drops
+but only when the price reaches or falls below the limit (and the item is not
+sold out). "Back in stock" and "sold out" still come through. If the item is
+available again and the price is already below the limit, only the message
+about the price limit is sent.
 
-Das Ereignis `below_limit` kommt nur beim Unterschreiten, und erst wieder, wenn
-der Preis die Grenze zwischendurch überschritten hat. Die Ereignisse für eigene
-Automationen gibt es weiter für jede Art, auch `price_drop`. Ohne Preisgrenze
-wird jede Preissenkung gemeldet.
+The event `below_limit` fires only when the price goes below the limit, and
+fires again only after the price has been above the limit in between. The
+events for your own automations are still sent for every type, including
+`price_drop`. Without a price limit, every price drop is reported.
 
-### Rücksicht auf die Webseiten
+### Consideration for the websites
 
-Abrufe an dieselbe Webseite laufen nacheinander mit mindestens 10 Sekunden
-Abstand, auch bei vielen Artikeln. Lehnt eine Webseite einen Abruf ab (etwa mit
-HTTP 429), ruft die Integration sie für die Dauer der Pause nicht mehr ab. Die
-Dauer richtet sich nach der Angabe der Webseite, sonst sind es 30 Minuten. Der
-Status zeigt dann „Blockiert“ mit der restlichen Pause.
+Requests to the same website run one after another, at least 10 seconds apart,
+even with many items. If a website refuses a request (for example with HTTP
+429), the integration does not fetch it again for the length of the pause. The
+length follows the website's own information, otherwise it is 30 minutes. The
+status then shows "Blocked (bot check)" with the remaining pause.
 
-### Drop-Zeitfenster
+### Drop window
 
-Für einen Drop, der zu einer bestimmten Zeit startet, kannst du beim Anlegen
-oder unter *Konfigurieren* ein Zeitfenster eintragen: Beginn und Ende (Uhrzeit
-in deiner Ortszeit) und einen kürzeren Abstand von 1 bis 60 Minuten. Ohne Datum
-gilt das Fenster jeden Tag, mit Datum nur an diesem Tag. Liegt das Ende vor dem
-Beginn, reicht das Fenster über Mitternacht.
+For a drop that starts at a certain time, you can enter a time window when you
+add an item or under *Configure*: start and end (time of day in your local
+time) and a shorter interval from 1 to 60 minutes. Without a date the window
+applies every day, with a date only on that day. If the end is before the
+start, the window runs past midnight.
 
-Nur im Fenster wird öfter geprüft, danach gilt wieder der normale Abstand. Am
-Anfang und am Ende des Fensters wird sofort geprüft. Das belastet die Webseite
-viel weniger als dauerhaft kurze Abstände. Die Pause nach einer Ablehnung gilt
-auch im Fenster.
+The page is checked more often only inside the window; afterwards the normal
+interval applies again. A check runs right at the start and at the end of the
+window. This is much easier on the website than permanently short intervals.
+The pause after a refusal also applies inside the window.
 
-### Einstellungen am Gerät
+### Settings on the device
 
-Preisgrenze, Prüfabstand und die Anzeige in Home Assistant änderst du direkt am
-Gerät (Bereich „Konfiguration“). Die Änderung gilt sofort, ohne Neuladen und
-ohne zusätzlichen Abruf. Ein neuer Prüfabstand läuft ab dem Zeitpunkt der
-Änderung. Alles andere, also Benachrichtigungsdienste und Drop-Zeitfenster,
-findest du unter *Konfigurieren*.
+You change the price limit, the check interval and the display in Home
+Assistant right on the device (area "Configuration"). The change takes effect
+immediately, without reloading and without an extra request. A new check
+interval starts running from the moment of the change. Everything else, that is
+notification services and the drop window, is under *Configure*.
 
-### Weitere Aktionen und Sensoren
+### More actions and sensors
 
-* `dr37_lite.check_all` ruft alle Artikel sofort ab. Du kannst die Aktion als
-  Knopf im Dashboard (Tippen-Aktion) oder in einem Skript nutzen. Die Pause nach
-  einer Ablehnung bleibt dabei bestehen.
-* Der Diagnose-Sensor „Letzte Prüfung“ zeigt, wann zuletzt abgerufen wurde, auch
-  wenn sich der Preis nicht geändert hat.
+* `dr37_lite.check_all` fetches all items right away. You can use the action as
+  a button on a dashboard (tap action) or in a script. The pause after a
+  refusal stays in effect.
+* The diagnostic sensor "Last check" shows when the page was last fetched, even
+  if the price has not changed.
 
-## Was sie nicht kann
+## What it cannot do
 
-* Sie kauft nichts, kennt keinen Warenkorb und meldet sich in keinem Shop an.
-* Sie hat keinen Browser. Es zählt nur, was die Seite beim einfachen Abruf im HTML
-  mitliefert: schema.org-Daten (JSON-LD oder Microdata), Meta-Angaben und die
-  Aufbauten einiger verbreiteter Shopsysteme. Seiten, die Preise erst per
-  JavaScript nachladen, bleiben „nicht lesbar“, Seiten mit Bot-Prüfung
-  „blockiert“. Dafür gibt es DR-37 mit Browser-Abruf.
+* It buys nothing, has no shopping cart and signs in to no shop.
+* It has no browser. Only what the page includes in its plain HTML counts:
+  schema.org data (JSON-LD or Microdata), meta tags and the layouts of some
+  common shop systems. Pages that load prices with JavaScript only stay "Not
+  readable", pages with a bot check stay "Blocked (bot check)". For those there
+  is DR-37 with browser-based fetching.
 
 ## Installation
 
-**Ab Home Assistant 2026.11 (Marketplace):** Öffne *Einstellungen → Marketplace*
-und wähle „Über Link hinzufügen“. Füge diese Adresse ein, wähle die Version und
-installiere:
+**From Home Assistant 2026.11 (Marketplace):** Open *Settings → Marketplace* and
+choose "Add from link". Paste this address, choose the version and install:
 
 `https://github.com/mike-139/dr37-lite`
 
-Für eigene Repository-Einträge verlangt der Marketplace eine GitHub-Verbindung.
-Danach unter *Einstellungen → Geräte & Dienste → Integration hinzufügen* „DR-37
-Lite“ wählen.
+For custom repository entries the Marketplace requires a GitHub connection.
+Afterwards go to *Settings → Devices & services → Add integration* and choose
+"DR-37 Lite".
 
-**Ältere Versionen (HACS):** In [HACS](https://hacs.xyz) *Benutzerdefinierte
-Repositories* öffnen, dieselbe Adresse eintragen und als Kategorie *Integration*
-wählen. Dann herunterladen, Home Assistant neu starten und wie oben „DR-37 Lite“
-hinzufügen.
+**Older versions (HACS):** In [HACS](https://hacs.xyz) open *Custom
+repositories*, enter the same address and choose the category *Integration*.
+Then download, restart Home Assistant and add "DR-37 Lite" as above.
 
-Voraussetzung ist Home Assistant 2026.9.0 oder neuer.
+Home Assistant 2026.9.0 or newer is required.
 
-## Beispiel: eigene Automation bei erreichter Preisgrenze
+## Example: your own automation when the price limit is reached
 
-Das brauchst du nur, wenn du mehr willst als die eingebaute Benachrichtigung.
+You only need this if you want more than the built-in notification.
 
 ```yaml
 automation:
-  - alias: Preisgrenze erreicht
+  - alias: Price limit reached
     triggers:
       - trigger: event
         event_type: dr37_lite_event
@@ -209,23 +217,17 @@ automation:
       - action: notify.notify
         data:
           title: "{{ trigger.event.data.name }}"
-          message: "Jetzt {{ trigger.event.data.price }} {{ trigger.event.data.currency }}"
+          message: "Now {{ trigger.event.data.price }} {{ trigger.event.data.currency }}"
 ```
 
-## Sicherheit
+## Security
 
-Abgerufen werden nur öffentliche `https://`-Adressen. Auch Weiterleitungen
-werden einzeln geprüft, Adressen im Heimnetz sind gesperrt. Was geprüft wurde
-(Abhängigkeiten, TLS, Checkliste) und was nicht, steht in
-[docs/sicherheit.md](docs/sicherheit.md). Meldewege findest du in
+Only public `https://` addresses are fetched. Redirects are checked one by one,
+and addresses in your home network are blocked. What was checked (dependencies,
+TLS, checklist) and what was not is described in
+[docs/sicherheit.md](docs/sicherheit.md). For reporting a vulnerability see
 [SECURITY.md](SECURITY.md).
 
-## Spenden
+## License
 
-DR-37 Lite ist kostenlos. Wenn es dir nützt, freue ich mich über einen Kaffee:
-
-[![Buy Me A Coffee](https://cdn.buymeacoffee.com/buttons/default-blue.png)](https://buymeacoffee.com/mike139)
-
-## Lizenz
-
-[GNU AGPL v3 oder neuer](LICENSE)
+[GNU AGPL v3 or later](LICENSE)

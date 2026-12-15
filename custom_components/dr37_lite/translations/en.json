@@ -30,7 +30,7 @@
         }
       },
       "confirm": {
-        "title": "Found",
+        "title": "Product found",
         "description": "{name}\n\nPrice: {price}\nAvailable: {available}\n\nConfirm with OK to start watching."
       }
     },
@@ -143,6 +143,11 @@
       "photo": {
         "name": "Photo"
       }
+    }
+  },
+  "exceptions": {
+    "no_notification": {
+      "message": "No notification is set up. Under Configure for the item, choose a service under “Notify via” or turn on “Also show in Notifications”."
     }
   },
   "services": {

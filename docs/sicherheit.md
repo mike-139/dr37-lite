@@ -1,59 +1,61 @@
-# Sicherheit von DR-37 Lite
+# Security of DR-37 Lite
 
-Stand: 0.3.8. Diese Seite beschreibt, was geprueft wurde und was nicht. Sie ist keine Zertifizierung und kein
-Konformitaetsnachweis. Das BSI zertifiziert Produkte nur in eigenen Verfahren, DR-37 Lite durchlaeuft keines.
+English | [Deutsch](sicherheit.de.md)
 
-## 1. Schwachstellen in Abhaengigkeiten (CVE)
+Status: 0.3.9. This page describes what was checked and what was not. It is not a certification and not proof of
+conformity. The BSI (German Federal Office for Information Security) certifies products only in its own procedures,
+and DR-37 Lite does not go through any.
 
-- Ausgeliefert wird nur eine Abhaengigkeit: `beautifulsoup4` (mit `soupsieve`). Alles andere stellt Home Assistant.
-- `requirements.txt` enthaelt diese Pakete mit Hashes. Die CI prueft sie bei jedem Push und woechentlich mit
-  `pip-audit`. Ein Fund laesst den Lauf fehlschlagen.
-- `requirements-test.txt` ist nur die Testumgebung (Home Assistant 2026.10 unter Python 3.14, mit Hashes). Sie wird
-  mit geprueft, ein Fund dort ist ein Hinweis, kein Fehler: Die Pakete werden nicht ausgeliefert. Home Assistant
-  pinnt Pillow auf einen Stand mit bekannten Luecken; `requirements-test-ersatz.txt` erzwingt dafuer in den
-  Pruefreihen einen neueren Stand. Offen bleiben Meldungen zu `orjson`, fuer die es noch keine korrigierte Version
-  gibt (Stand 2026-12-11). Im Betrieb laeuft Home Assistant mit seinen eigenen Paketen, halte es aktuell.
-- Dependabot meldet Updates fuer pip und GitHub Actions woechentlich.
+## 1. Vulnerabilities in dependencies (CVE)
 
-## 2. Kryptografie (BSI TR-02102-2, TLS)
+- Only one dependency is shipped: `beautifulsoup4` (with `soupsieve`). Everything else is provided by Home Assistant.
+- `requirements.txt` contains these packages with hashes. CI checks them on every push and weekly with `pip-audit`.
+  A finding makes the run fail.
+- `requirements-test.txt` is only the test environment (Home Assistant 2026.10 on Python 3.14, with hashes). It is
+  checked as well, but a finding there is a note, not a failure: these packages are not shipped. Home Assistant pins
+  Pillow to a version with known vulnerabilities; `requirements-test-ersatz.txt` forces a newer version in the test
+  runs. Reports about `orjson` remain open because no fixed version exists yet (as of 2026-12-11). In operation,
+  Home Assistant runs with its own packages, so keep it up to date.
+- Dependabot reports updates for pip and GitHub Actions weekly.
 
-Die TR-02102-2 (Ausgabe 2026-01) bevorzugt TLS 1.3 und laesst TLS 1.2 nur befristet zu. Umsetzung:
+## 2. Cryptography (BSI TR-02102-2, TLS)
 
-| Punkt | Umsetzung | Pruefung |
+TR-02102-2 (edition 2026-01) prefers TLS 1.3 and allows TLS 1.2 only for a limited time. Implementation:
+
+| Point | Implementation | Check |
 |---|---|---|
-| Nur verschluesselt | Nur `https://`, auch bei Weiterleitungen (jede wird neu geprueft) | `tests/test_netzschutz.py` |
-| Mindestversion | TLS 1.2, TLS 1.3 wird angeboten und bevorzugt | `tests/test_tls.py` |
-| Zertifikat | Zertifikat und Rechnername werden immer geprueft, kein Abschalten im Code | `tests/test_tls.py` |
-| Cipher-Suites | Standardliste von Home Assistant, nicht von DR-37 Lite veraendert | nicht eigens geprueft |
+| Encrypted only | Only `https://`, also on redirects (each one is checked again) | `tests/test_netzschutz.py` |
+| Minimum version | TLS 1.2, TLS 1.3 is offered and preferred | `tests/test_tls.py` |
+| Certificate | Certificate and host name are always verified, no way to switch it off in the code | `tests/test_tls.py` |
+| Cipher suites | Default list of Home Assistant, not changed by DR-37 Lite | not checked separately |
 
-Grenzen: Die Cipher-Suites bestimmt Home Assistant mit der Python-/OpenSSL-Version deines Systems. Ob jede
-ausgehandelte Suite die TR-02102-2 erfuellt, haengt davon und vom Server der Gegenseite ab. Das ist hier nicht
-nachgewiesen. Eine Vorgabe fuer Post-Quanten-Verfahren setzt Lite nicht selbst um.
+Limits: The cipher suites are determined by Home Assistant with the Python/OpenSSL version of your system. Whether
+every negotiated suite meets TR-02102-2 depends on that and on the server on the other side. This is not proven
+here. Lite does not implement any post-quantum requirement itself.
 
-## 3. Checkliste zur sicheren Softwareentwicklung (Themen des Bausteins CON.8)
+## 3. Checklist for secure software development (topics of module CON.8)
 
-Die offizielle Anforderungsliste von CON.8 konnte ich nicht abrufen. Die Punkte unten sind deshalb eine eigene
-Checkliste zu den ueblichen Themen des Bausteins, ohne Anforderungsnummern. Eine Erfuellung des Bausteins wird
-damit nicht behauptet.
+I could not retrieve the official requirements list of CON.8. The points below are therefore my own checklist on the
+usual topics of the module, without requirement numbers. No fulfilment of the module is claimed.
 
-| Thema | Stand |
+| Topic | Status |
 |---|---|
-| Versionskontrolle mit nachvollziehbarer Historie | Ja (Git, GitHub) |
-| Automatisierte Tests bei jedem Push | Ja (Tests, hassfest, HACS-Pruefung) |
-| Abhaengigkeiten festgelegt und geprueft | Ja (Hashes, pip-audit, Dependabot) |
-| Eingaben pruefen | Ja (Adresse formal, Namensaufloesung, nur oeffentliche Ziele) |
-| Schutz vor Zugriffen auf das eigene Netz (SSRF) | Ja (private, lokale und Link-Local-Ziele gesperrt, auch nach Weiterleitung) |
-| Begrenzung von Groesse, Zeit, Weiterleitungen | Ja (Seite 5 MB, Bild 3 MB, 30 s, 5 Weiterleitungen) |
-| Produktbild | Gleiche Pruefungen wie die Seite (nur oeffentliche https-Ziele, jede Weiterleitung einzeln), nur Bildtypen ohne Skripte (kein SVG) |
-| Verlauf | Liest nur den Verlauf des eigenen Preis-Sensors aus dem Recorder, keine Schreibzugriffe, keine Verbindung nach aussen |
-| Diagnose-Download | Adresse, Produktname, Bildadresse und Benachrichtigungsdienste geschwaerzt |
-| Keine Zugangsdaten gespeichert | Ja (Lite meldet sich nirgends an) |
-| Fehlerbehandlung ohne Datenabfluss | Ja (Meldungen enthalten keine Seiteninhalte) |
-| Pruefung durch eine zweite Person | Nein (Einzelentwickler) |
-| Bedrohungsanalyse | Nur dieser Abschnitt, keine formale Analyse |
-| Statische Code-Analyse (SAST) | Nein |
-| Signierte Releases | Nein |
+| Version control with traceable history | Yes (Git, GitHub) |
+| Automated tests on every push | Yes (tests, hassfest, HACS validation) |
+| Dependencies pinned and checked | Yes (hashes, pip-audit, Dependabot) |
+| Input validation | Yes (address format, name resolution, public targets only) |
+| Protection against access to the own network (SSRF) | Yes (private, local and link-local targets blocked, also after redirects) |
+| Limits on size, time, redirects | Yes (page 5 MB, image 3 MB, 30 s, 5 redirects) |
+| Product image | Same checks as the page (public https targets only, every redirect individually), only image types without scripts (no SVG) |
+| History | Only reads the history of its own price sensor from the recorder, no write access, no outgoing connection |
+| Diagnostics download | Address, product name, image address and notification services redacted |
+| No credentials stored | Yes (Lite signs in nowhere) |
+| Error handling without data leaks | Yes (messages contain no page content) |
+| Review by a second person | No (single developer) |
+| Threat analysis | Only this section, no formal analysis |
+| Static code analysis (SAST) | No |
+| Signed releases | No |
 
-## Meldung von Schwachstellen
+## Reporting vulnerabilities
 
-Siehe `SECURITY.md`.
+See `SECURITY.md`.
