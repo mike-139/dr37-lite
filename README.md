@@ -6,7 +6,7 @@ English | [Deutsch](README.de.md)
 
 ## Donate
 
-DR-37 Lite is free. If it is useful to you, I would be happy about a coffee:
+DR-37 Lite is free. If it is useful to you, I would appreciate a coffee:
 
 [![Buy Me A Coffee](https://cdn.buymeacoffee.com/buttons/default-blue.png)](https://buymeacoffee.com/mike139)
 
@@ -37,7 +37,7 @@ You have to check the terms of use of the websites yourself. Many sites
 restrict automated requests or forbid them. Check this for every site you add.
 Also do not choose intervals that are too short: the smallest value is 1
 minute, the default is 60. Below 5 minutes a block becomes much more likely,
-and so it does with many items. If the status shows "Blocked (bot check)",
+and the same goes for many items. If the status shows "Blocked (bot check)",
 choose a longer interval. When you add an item, you confirm that you are
 responsible for this.
 
@@ -113,7 +113,7 @@ under "Notify via", for example your phone (`mobile_app_…`). You can choose
 several. A message is sent on a price drop (only without a price limit), when
 the price limit is reached, when the item is available again and when it is
 sold out. The message contains the title, prices and the address. With
-Home Assistant app services, tapping the message opens the item page. Leave
+services of the Home Assistant app, tapping the message opens the item page. Leave
 the field empty if you only want the events or your own automations.
 
 With "Also show in Notifications" every message also appears in the sidebar
@@ -138,7 +138,7 @@ fires again only after the price has been above the limit in between. The
 events for your own automations are still sent for every type, including
 `price_drop`. Without a price limit, every price drop is reported.
 
-### Consideration for the websites
+### Being considerate to websites
 
 Requests to the same website run one after another, at least 10 seconds apart,
 even with many items. If a website refuses a request (for example with HTTP
@@ -180,7 +180,7 @@ notification services and the drop window, is under *Configure*.
 * It buys nothing, has no shopping cart and signs in to no shop.
 * It has no browser. Only what the page includes in its plain HTML counts:
   schema.org data (JSON-LD or Microdata), meta tags and the layouts of some
-  common shop systems. Pages that load prices with JavaScript only stay "Not
+  common shop systems. Pages that only load prices with JavaScript stay "Not
   readable", pages with a bot check stay "Blocked (bot check)". For those there
   is DR-37 with browser-based fetching.
 

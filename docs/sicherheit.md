@@ -36,7 +36,7 @@ here. Lite does not implement any post-quantum requirement itself.
 ## 3. Checklist for secure software development (topics of module CON.8)
 
 I could not retrieve the official requirements list of CON.8. The points below are therefore my own checklist on the
-usual topics of the module, without requirement numbers. No fulfilment of the module is claimed.
+usual topics of the module, without requirement numbers. No fulfillment of the module is claimed.
 
 | Topic | Status |
 |---|---|
