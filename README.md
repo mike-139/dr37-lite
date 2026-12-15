@@ -57,7 +57,7 @@ Bedingungen und vom geltenden Recht ab, und das entscheidest du.
   * **Preis** (Währung aus der Seite),
   * **Tiefstpreis** und **Höchstpreis** seit Beobachtungsbeginn (mit Zeitpunkt im Attribut `since`),
     (der Höchstpreis wird beim ersten Start nach dem Update einmal aus dem Verlauf von Home Assistant nachgetragen, soweit dort noch gespeichert),
-  * **Differenz zur Preisgrenze** in Euro und in Prozent des aktuellen Preises (Preis minus Grenze, negativ heißt darunter; Beispiel: Preis 30, Grenze 27 ergibt 3 Euro und 10 Prozent). Beide Sensoren gibt es nur, solange eine Preisgrenze gesetzt ist; bei Preisgrenze 0 verschwinden sie, mit neuer Grenze sind sie wieder da,
+  * **Differenz zur Preisgrenze** in Euro und in Prozent des aktuellen Preises: die Ersparnis (Grenze minus Preis, positiv). Beide Sensoren gibt es nur, solange eine Preisgrenze gesetzt ist und der Preis auf oder unter ihr liegt; liegt er darüber, sind sie ausgeblendet (Beispiel: Grenze 30, Preis 27 ergibt 3 Euro und 11,1 Prozent),
   * **Foto** (Bild der Produktseite, falls sie eines angibt),
   * **Verfügbar** (an/aus),
   * **Quelle** (In Ordnung, Blockiert, Nicht lesbar, Abruf fehlgeschlagen, …),

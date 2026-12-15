@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.3.7
+
+- Differenz zur Preisgrenze (Euro und Prozent) ist jetzt die Ersparnis: Preisgrenze minus Preis, positiv, Prozent bezogen auf den aktuellen Preis (Grenze 1000, Preis 900 ergibt 100 Euro und 11,1 Prozent). Beide Sensoren gibt es nur, solange eine Preisgrenze gesetzt ist und der Preis auf oder unter ihr liegt; liegt der Preis darüber, werden sie ausgeblendet und erscheinen wieder, sobald er darunter fällt. Bisher zeigten sie auch über der Grenze einen Wert (negativ). Wer die Sensoren in Dashboards oder Automationen benutzt: Das Vorzeichen ist umgekehrt.
+
 ## 0.3.6
 
 - Höchstpreis: Beim ersten Start nach dem Update wird der höchste Preis einmal aus dem Verlauf des Preis-Sensors in Home Assistant (Recorder) nachgetragen, wenn er höher ist als der bisher gespeicherte. Vorher begann der Höchstpreis erst mit der ersten Prüfung nach dem Update auf 0.3.3. Der Verlauf reicht so weit, wie Home Assistant ihn aufhebt (Standard 10 Tage); ohne Recorder oder bei leerem Verlauf ändert sich nichts. Die Integration liest den Verlauf nur.

@@ -528,55 +528,74 @@ def _diff_ids(name):
             f"sensor.dr37_lite_{name}_difference_to_price_limit_percent")
 
 
-async def test_differenz_zur_preisgrenze_in_euro_und_prozent(hass, _kein_netz):
-    e = await _einrichten(hass, "Diff", price_limit=250.0)
-    euro, prozent = _diff_ids("diff")
-    assert hass.states.get(euro).state == "49.0"                # 299 - 250
-    assert hass.states.get(prozent).state == "16.4"             # 49 / 299 * 100, auf eine Stelle
-    assert hass.states.get(prozent).attributes["unit_of_measurement"] == "%"
-    await _preis_setzen(hass, e, _kein_netz, "240.00")
-    assert hass.states.get(euro).state == "-10.0"               # unter der Grenze: negativ
-    assert hass.states.get(prozent).state == "-4.2"             # -10 / 240 * 100
-
-
-async def test_differenz_prozent_bezogen_auf_den_preis(hass, _kein_netz):
-    await _einrichten(hass, "Bsp", price_limit=27.0)
-    e = hass.config_entries.async_entries(DOMAIN)[-1]
-    await _preis_setzen(hass, e, _kein_netz, "30.00")
-    assert hass.states.get(_diff_ids("bsp")[1]).state == "10.0"  # Preis 30, Grenze 27: 10 %
-
-
-async def test_differenz_nur_mit_preisgrenze(hass, _kein_netz):
+def _da(hass, name):
     from homeassistant.helpers import entity_registry as er
-    e = await _einrichten(hass, "Ohne")
     reg = er.async_get(hass)
-    for eid in _diff_ids("ohne"):
-        assert hass.states.get(eid) is None and reg.async_get(eid) is None
+    zustand = [hass.states.get(e) is not None for e in _diff_ids(name)]
+    eintrag = [reg.async_get(e) is not None for e in _diff_ids(name)]
+    assert zustand == eintrag                           # nie ein Rest in der Registry
+    assert zustand[0] == zustand[1]                     # beide oder keiner
+    return zustand[0]
+
+
+async def test_ersparnis_nur_auf_oder_unter_der_grenze(hass, _kein_netz):
+    e = await _einrichten(hass, "Diff", price_limit=250.0)      # Preis 299: ueber der Grenze
+    assert not _da(hass, "diff")
+    await _preis_setzen(hass, e, _kein_netz, "240.00")          # unter der Grenze: erscheint
+    euro, prozent = _diff_ids("diff")
+    assert hass.states.get(euro).state == "10.0"                # 250 - 240, positive Ersparnis
+    assert hass.states.get(prozent).state == "4.2"              # 10 / 240 * 100
+    assert hass.states.get(prozent).attributes["unit_of_measurement"] == "%"
+    await _preis_setzen(hass, e, _kein_netz, "250.00")          # genau auf der Grenze: 0
+    assert hass.states.get(euro).state == "0.0" and hass.states.get(prozent).state == "0.0"
+    await _preis_setzen(hass, e, _kein_netz, "260.00")          # wieder darueber: weg
+    assert not _da(hass, "diff")
+    await _preis_setzen(hass, e, _kein_netz, "200.00")          # wieder darunter: da, gleiche ID
+    assert hass.states.get(euro).state == "50.0" and hass.states.get(prozent).state == "25.0"
+
+
+async def test_ersparnis_prozent_bezogen_auf_den_preis(hass, _kein_netz):
+    e = await _einrichten(hass, "Bsp", price_limit=30.0)
+    await _preis_setzen(hass, e, _kein_netz, "27.00")
+    assert hass.states.get(_diff_ids("bsp")[0]).state == "3.0"
+    assert hass.states.get(_diff_ids("bsp")[1]).state == "11.1"  # 3 / 27 * 100
+
+
+async def test_ersparnis_nur_mit_preisgrenze(hass, _kein_netz):
+    e = await _einrichten(hass, "Ohne")                         # Preis 299, keine Grenze
+    assert not _da(hass, "ohne")
     c = e.runtime_data
-    await c.async_setze(price_limit=250.0)                      # Grenze setzen: Sensoren erscheinen
+    await c.async_setze(price_limit=350.0)                      # Grenze ueber dem Preis: erscheint
     await hass.async_block_till_done()
     euro, prozent = _diff_ids("ohne")
-    assert hass.states.get(euro).state == "49.0" and hass.states.get(prozent).state == "16.4"
-    await c.async_setze(price_limit=0)                          # Grenze auf 0: Sensoren verschwinden
+    assert hass.states.get(euro).state == "51.0" and hass.states.get(prozent).state == "17.1"
+    await c.async_setze(price_limit=0)                          # Grenze auf 0: verschwindet
     await hass.async_block_till_done()
-    for eid in _diff_ids("ohne"):
-        assert hass.states.get(eid) is None and reg.async_get(eid) is None
-    await c.async_setze(price_limit=300.0)                      # und wieder da
+    assert not _da(hass, "ohne")
+    await c.async_setze(price_limit=300.0)
     await hass.async_block_till_done()
-    assert hass.states.get(euro).state == "-1.0"
+    assert hass.states.get(euro).state == "1.0"
+    await c.async_setze(price_limit=250.0)                      # Preis liegt jetzt darueber: weg
+    await hass.async_block_till_done()
+    assert not _da(hass, "ohne")
     assert e.runtime_data is c and e.state.value == "loaded"    # ohne Neuladen
 
 
-async def test_differenz_sensoren_verschwinden_auch_nach_neuladen_ohne_grenze(hass, _kein_netz):
-    from homeassistant.helpers import entity_registry as er
-    e = await _einrichten(hass, "Neu", price_limit=250.0)
-    assert hass.states.get(_diff_ids("neu")[0]) is not None
-    hass.config_entries.async_update_entry(e, data={**e.data, "price_limit": None},
-                                           options={"price_limit": None})   # Neuladen
+async def test_ersparnis_nach_neuladen_ohne_grenze_oder_ueber_grenze_weg(hass, _kein_netz):
+    e = await _einrichten(hass, "Neu", price_limit=350.0)
+    assert _da(hass, "neu")
+    hass.config_entries.async_update_entry(e, data={**e.data, "price_limit": 250.0},
+                                           options={"price_limit": 250.0})   # Neuladen, Preis darueber
     await hass.async_block_till_done()
-    reg = er.async_get(hass)
-    for eid in _diff_ids("neu"):
-        assert hass.states.get(eid) is None and reg.async_get(eid) is None
+    assert not _da(hass, "neu")
+    hass.config_entries.async_update_entry(e, data={**e.data, "price_limit": 350.0},
+                                           options={"price_limit": 350.0})
+    await hass.async_block_till_done()
+    assert _da(hass, "neu")
+    hass.config_entries.async_update_entry(e, data={**e.data, "price_limit": None},
+                                           options={"price_limit": None})
+    await hass.async_block_till_done()
+    assert not _da(hass, "neu")
 
 
 async def test_ereignis_neues_tief_auf_dem_bus(hass, _kein_netz):

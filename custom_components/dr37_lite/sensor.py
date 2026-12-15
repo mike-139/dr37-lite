@@ -21,16 +21,18 @@ async def async_setup_entry(hass: HomeAssistant, entry: Dr37LiteConfigEntry,
     async_add_entities([PriceSensor(c), LowestSensor(c), HighestSensor(c),
                         StatusSensor(c), LastCheckSensor(c)])
 
-    # Differenz zur Preisgrenze (Euro und Prozent) gibt es nur, solange eine Preisgrenze gesetzt ist.
+    # Ersparnis gegenueber der Preisgrenze (Euro und Prozent) gibt es nur, solange eine Preisgrenze
+    # gesetzt ist und der Preis auf oder unter ihr liegt.
     schluessel = ("price_difference", "price_difference_percent")
-    zustand = {"da": False}
+    zustand = {"da": False, "geprueft": False}
 
     @callback
     def _abgleichen() -> None:
-        if c.limit is not None and not zustand["da"]:
+        soll = _unter_grenze(c)
+        if soll and not zustand["da"]:
             zustand["da"] = True
             async_add_entities([DifferenceSensor(c), DifferencePercentSensor(c)])
-        elif c.limit is None and (zustand["da"] or not zustand.get("geprueft")):
+        elif not soll and (zustand["da"] or not zustand["geprueft"]):
             zustand["da"] = False
             registry = er.async_get(hass)
             for k in schluessel:
@@ -41,6 +43,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: Dr37LiteConfigEntry,
 
     _abgleichen()
     entry.async_on_unload(c.async_add_listener(_abgleichen))
+
+
+def _unter_grenze(c) -> bool:
+    """Preisgrenze gesetzt und Preis liegt auf oder unter ihr."""
+    preis, grenze = c.data.price, c.limit
+    return preis is not None and grenze is not None and preis > 0 and preis <= grenze
 
 
 class _PriceBase(Dr37LiteEntity, SensorEntity):
@@ -96,7 +104,7 @@ class HighestSensor(_PriceBase):
 
 
 class DifferenceSensor(_PriceBase):
-    """Aktueller Preis minus Preisgrenze; negativ heisst unter der Grenze. Ohne Grenze ohne Wert."""
+    """Ersparnis: Preisgrenze minus aktueller Preis (positiv). Nur auf oder unter der Grenze vorhanden."""
 
     def __init__(self, coordinator) -> None:
         super().__init__(coordinator, "price_difference")
@@ -106,11 +114,11 @@ class DifferenceSensor(_PriceBase):
         preis, grenze = self.coordinator.data.price, self.coordinator.limit
         if preis is None or grenze is None:
             return None
-        return round(preis - grenze, 2)
+        return round(grenze - preis, 2)
 
 
 class DifferencePercentSensor(Dr37LiteEntity, SensorEntity):
-    """Abstand zur Preisgrenze in Prozent des aktuellen Preises (Preis minus Grenze, durch Preis)."""
+    """Ersparnis in Prozent des aktuellen Preises ((Grenze minus Preis) durch Preis)."""
 
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_native_unit_of_measurement = PERCENTAGE
@@ -124,7 +132,7 @@ class DifferencePercentSensor(Dr37LiteEntity, SensorEntity):
         preis, grenze = self.coordinator.data.price, self.coordinator.limit
         if preis is None or grenze is None or preis <= 0:
             return None
-        return round((preis - grenze) / preis * 100, 1)
+        return round((grenze - preis) / preis * 100, 1)
 
 
 class StatusSensor(Dr37LiteEntity, SensorEntity):
