@@ -176,11 +176,20 @@ findest du unter *Konfigurieren*.
 
 ## Installation
 
-Die Installation läuft über [HACS](https://hacs.xyz): *Benutzerdefinierte
-Repositories* öffnen, `https://github.com/mike-139/dr37-lite` eintragen und als
-Kategorie *Integration* wählen. Dann herunterladen, Home Assistant neu starten
-und unter *Einstellungen → Geräte & Dienste → Integration hinzufügen* „DR-37
+**Ab Home Assistant 2026.11 (Marketplace):** Öffne *Einstellungen → Marketplace*
+und wähle „Über Link hinzufügen“. Füge diese Adresse ein, wähle die Version und
+installiere:
+
+`https://github.com/mike-139/dr37-lite`
+
+Für eigene Repository-Einträge verlangt der Marketplace eine GitHub-Verbindung.
+Danach unter *Einstellungen → Geräte & Dienste → Integration hinzufügen* „DR-37
 Lite“ wählen.
+
+**Ältere Versionen (HACS):** In [HACS](https://hacs.xyz) *Benutzerdefinierte
+Repositories* öffnen, dieselbe Adresse eintragen und als Kategorie *Integration*
+wählen. Dann herunterladen, Home Assistant neu starten und wie oben „DR-37 Lite“
+hinzufügen.
 
 Voraussetzung ist Home Assistant 2026.9.0 oder neuer.
 
