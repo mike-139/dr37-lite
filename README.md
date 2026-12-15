@@ -2,134 +2,187 @@
 
 # DR-37 Lite
 
-Preis und Verfügbarkeit einer Produktseite in **Home Assistant** beobachten –
-ohne zusätzlichen Server, ohne Browser und **ohne automatisches Kaufen**.
-Adresse eintragen, fertig: Die Integration erkennt Preis und Lagerstand selbst
-und meldet Änderungen als Sensoren und Ereignisse, auf die du mit
-Automationen reagierst.
+DR-37 Lite beobachtet Preis und Verfügbarkeit einer Produktseite direkt in
+Home Assistant. Du brauchst dafür keinen extra Server und keinen Browser, und
+gekauft wird nie etwas. Du trägst die Adresse ein, die Integration liest Preis
+und Lagerstand selbst aus und legt Sensoren und Ereignisse an, auf die du mit
+Automationen reagieren kannst.
 
-Die große Schwester [DR-37](https://github.com/mike-139/dr37) ist ein eigener
+Das große Gegenstück ist [DR-37](https://github.com/mike-139/dr37), ein eigener
 Dienst mit Weboberfläche, Browser-Abruf und Kaufautomatik. DR-37 Lite ist die
-schlanke Variante direkt in Home Assistant.
+kleine Variante für Home Assistant.
 
-## Bitte vorher lesen
+## Bitte zuerst lesen
 
-**Du benutzt DR-37 Lite auf eigene Verantwortung.**
+Du nutzt DR-37 Lite auf eigene Verantwortung.
 
-**Keine Haftung, keine Garantie.** Weder für die Funktion noch für Fehler und
-deren Folgen, insbesondere nicht für falsch erkannte Preise oder
-Verfügbarkeiten, verpasste oder doppelte Meldungen und Nachteile durch
-Sperren oder Beschränkungen beim Abruf von Webseiten.
+Es gibt keine Garantie und keine Haftung, weder für die Funktion noch für
+Fehler und deren Folgen. Das gilt auch für falsch erkannte Preise oder
+Verfügbarkeiten und für verpasste oder doppelte Meldungen.
 
-**Nutzungsbedingungen der Webseiten sind deine Sache.** Viele Webseiten
-schränken automatisierte Abrufe ein oder verbieten sie. Prüfe das für jede
-Seite, die du einträgst, und wähle vernünftige Abstände (der kleinste
-Wert ist 1 Minute, Standard 60; unter 5 Minuten ist das Risiko deutlich höher). Kurze Abstände und viele Artikel erhöhen das
-Risiko, dass eine Webseite den Zugriff sperrt; zeigt der Status „Blockiert“,
-wähle einen größeren Abstand. Beim Anlegen musst du bestätigen, dass du dafür verantwortlich bist.
+Sperren durch Webseiten oder Shops, etwa eine Sperre deiner IP-Adresse wegen
+zu vieler Abrufe, gehen allein auf deine Verantwortung.
+Dafür haftet niemand außer dir.
 
-**Bot-Prüfungen werden nie umgangen.** Zeigt eine Seite statt des Produkts
-eine Prüfung (CAPTCHA, „Zugriff verweigert“), meldet die Integration „Blockiert“
-und ändert nichts. Dann lässt sich diese Seite mit DR-37 Lite nicht
-beobachten.
+Die Nutzungsbedingungen der Webseiten musst du selbst prüfen. Viele Seiten
+schränken automatische Abrufe ein oder verbieten sie. Schau dir das bei jeder
+Seite an, die du einträgst. Wähle auch keine zu kurzen Abstände: Der kleinste
+Wert ist 1 Minute, der Standard 60. Unter 5 Minuten wird eine Sperre deutlich
+wahrscheinlicher, ebenso bei vielen Artikeln. Zeigt der Status „Blockiert“,
+nimm einen größeren Abstand. Beim Anlegen bestätigst du, dass du dafür
+verantwortlich bist.
 
-**Keine Umgehung von Schutzmaßnahmen.** Weder Proxys noch wechselnde Adressen,
-kein Lösen von CAPTCHAs, keine Anmeldung und keine Konten. Lehnt eine Webseite
-einen Abruf ab (zum Beispiel HTTP 403 oder 429), pausiert die Integration für
-diese Webseite, statt es anders zu versuchen. Abrufe an dieselbe Webseite laufen
-nacheinander mit mindestens 10 Sekunden Abstand. Der Abruf nutzt das Kennzeichen
-eines üblichen Browsers (User-Agent), damit Seiten so ausgeliefert werden, wie
-ein Besucher sie sieht; mehr Tarnung gibt es nicht.
+Bot-Prüfungen werden nicht umgangen. Zeigt eine Seite statt des Produkts eine
+Prüfung (CAPTCHA, „Zugriff verweigert“), meldet die Integration „Blockiert“ und
+ändert nichts. Diese Seite lässt sich dann mit DR-37 Lite nicht beobachten.
 
-**Keine Verbindung zu den beobachteten Webseiten.** DR-37 Lite ist ein
-unabhängiges Projekt. Namen und Marken gehören ihren Inhabern; es gibt keine
-Zusammenarbeit und keine Billigung durch eine Webseite oder einen Shop.
+Es gibt auch sonst keine Umgehung von Schutzmaßnahmen: keine Proxys, keine
+wechselnden Adressen, kein Lösen von CAPTCHAs, keine Anmeldung, keine Konten.
+Lehnt eine Webseite einen Abruf ab (zum Beispiel mit HTTP 403 oder 429),
+pausiert die Integration für diese Webseite und versucht es nicht anders.
+Abrufe an dieselbe Webseite laufen nacheinander, mit mindestens 10 Sekunden
+Abstand. Als Kennzeichen (User-Agent) nutzt der Abruf das eines üblichen
+Browsers, damit die Seite so ausgeliefert wird, wie ein Besucher sie sieht.
+Weiter verstellt sich nichts.
 
-**Für die private Nutzung gedacht, kein Rechtsrat.** Dieser Text ersetzt keine
-rechtliche Prüfung. Ob ein Abruf bei einer Webseite erlaubt ist, hängt von deren
-Bedingungen und vom geltenden Recht ab, und das entscheidest du.
+DR-37 Lite ist ein unabhängiges Projekt. Namen und Marken gehören ihren
+Inhabern. Es gibt keine Zusammenarbeit mit den beobachteten Webseiten oder
+Shops und keine Billigung durch sie.
+
+Gedacht ist die Integration für den privaten Gebrauch.
+
+Ob ein Abruf erlaubt ist, hängt von den Bedingungen der Webseite und vom
+geltenden Recht ab. Das zu prüfen liegt in der Verantwortung des Benutzers. Vor
+dem Anlegen eines Artikels bestätigst du deshalb, dass du für die Einhaltung
+der Bedingungen der jeweiligen Webseite verantwortlich bist.
 
 ## Was sie kann
 
-* Eine Adresse eintragen: Name, Prüfabstand und optional eine Preisgrenze in Euro. Beim
-  Einrichten wird die Seite einmal abgerufen und du siehst, was gefunden wurde.
-* Pro Artikel ein Gerät mit
-  * **Preis** (Währung aus der Seite),
-  * **Tiefstpreis** und **Höchstpreis** seit Beobachtungsbeginn (mit Zeitpunkt im Attribut `since`),
-    (der Höchstpreis wird beim ersten Start nach dem Update einmal aus dem Verlauf von Home Assistant nachgetragen, soweit dort noch gespeichert),
-  * **Differenz zur Preisgrenze** in Euro und in Prozent des aktuellen Preises: die Ersparnis (Grenze minus Preis, positiv). Beide Sensoren gibt es nur, solange eine Preisgrenze gesetzt ist und der Preis auf oder unter ihr liegt; liegt er darüber, sind sie ausgeblendet (Beispiel: Grenze 30, Preis 27 ergibt 3 Euro und 11,1 Prozent),
-  * **Foto** (Bild der Produktseite, falls sie eines angibt),
-  * **Verfügbar** (an/aus),
-  * **Quelle** (In Ordnung, Blockiert, Nicht lesbar, Abruf fehlgeschlagen, …),
-  * Knopf **Jetzt prüfen**,
-  * Einstellungen direkt auf der Geräteseite: **Preisgrenze** (Zahlenfeld, 0 = keine Grenze), **Prüfabstand**
-    (Zahlenfeld) und ein Schalter für die Anzeige in Home Assistant.
-* Ereignisse `dr37_lite_event` mit `type`:
-  * `price_drop` – der Preis ist gesunken,
-  * `new_low` – der Preis liegt unter dem bisherigen Tiefstpreis (kommt zusätzlich zu `price_drop`),
-  * `back_in_stock` / `out_of_stock` – Verfügbarkeit hat gewechselt,
-  * `below_limit` – die Preisgrenze wurde erreicht oder unterschritten (und der Artikel ist nicht ausverkauft).
-* **Benachrichtigung ohne Automation:** Beim Einrichten oder unter *Konfigurieren*
-  wählst du bei „Benachrichtigen über“ einen vorhandenen Benachrichtigungsdienst
-  (zum Beispiel dein Handy, `mobile_app_…`); mehrere sind möglich, etwa dein Handy und das deiner Frau. Bei Preissenkung (nur ohne Preisgrenze), Preisgrenze erreicht, wieder
-  verfügbar und ausverkauft sendet die Integration dann selbst eine Nachricht mit
-  Titel, Preisen und Adresse. Bei Diensten der Home-Assistant-App (`mobile_app_…`) öffnet
-  das Tippen auf die Meldung direkt die Artikelseite. Leer lassen, wenn du nur Ereignisse oder eigene
-  Automationen nutzen willst.
-* **Anzeige in Home Assistant:** Mit „Zusätzlich in Home Assistant unter Benachrichtigungen anzeigen“ erscheint jede Meldung zusätzlich
-  unter *Benachrichtigungen* in der Seitenleiste und bleibt dort, bis du sie wegklickst. Pro Artikel
-  und Meldungsart steht nur die neueste. Funktioniert auch ohne gewählten Benachrichtigungsdienst.
-* **Preisgrenze:** Du trägst einen Preis in Euro ein. Ist eine Preisgrenze gesetzt, gibt es
-  keine Meldung bei normalen Preissenkungen, sondern nur, wenn der Preis die Grenze erreicht oder
-  unterschreitet (und der Artikel nicht ausverkauft ist). Weiter gemeldet werden „wieder verfügbar“
-  und „ausverkauft“; ist der Artikel wieder lieferbar und der Preis schon unter der Grenze, kommt nur
-  die Meldung zur Preisgrenze. Das Ereignis `below_limit` kommt nur beim Unterschreiten und erst
-  wieder, nachdem der Preis die Grenze zwischendurch überschritten hat. Die Ereignisse
-  `dr37_lite_event` für eigene Automationen gibt es weiterhin für jede Art, auch `price_drop`.
-  Ohne Preisgrenze wird wie bisher jede Preissenkung gemeldet.
-* **Rücksicht auf Webseiten:** Abrufe an dieselbe Webseite laufen nacheinander mit
-  mindestens 10 Sekunden Abstand, auch bei vielen Artikeln. Lehnt eine Webseite
-  einen Abruf ab (zum Beispiel HTTP 429), ruft die Integration diese Webseite für
-  die Dauer der Pause nicht mehr ab (Angabe der Webseite, sonst 30 Minuten). Der
-  Status zeigt dann „Blockiert“ mit der restlichen Pause.
-* **Drop-Zeitfenster:** Für einen Drop (Start zu einer bestimmten Zeit) kannst du beim Anlegen
-  oder unter *Konfigurieren* ein Zeitfenster mit Beginn und Ende (Uhrzeit, deine Ortszeit) und einem
-  kürzeren Abstand (1 bis 60 Minuten) eintragen. Ohne Datum gilt das Fenster jeden Tag, mit Datum nur an
-  diesem Tag. Liegt das Ende vor dem Beginn, reicht es über Mitternacht. Nur im Fenster wird öfter geprüft,
-  danach gilt wieder der normale Abstand. Am Anfang und am Ende des Fensters wird sofort geprüft. Das
-  belastet die Webseite viel weniger als dauerhaft kurze Abstände; die Pause nach einer Ablehnung gilt auch im Fenster.
-* **Einstellungen auf der Geräteseite:** Preisgrenze, Prüfabstand und die Anzeige in Home Assistant lassen sich
-  direkt am Gerät ändern (Bereich „Konfiguration“). Die Änderung gilt sofort, ohne Neuladen und ohne
-  zusätzlichen Abruf. Der neue Prüfabstand läuft ab dem Zeitpunkt der Änderung. Alles Weitere (Benachrichtigungsdienste,
-  Drop-Zeitfenster) steht unter *Konfigurieren*.
-* **Alle jetzt prüfen:** Die Aktion `dr37_lite.check_all` ruft alle Artikel sofort
-  ab. Du kannst sie als Knopf im Dashboard (Tippen-Aktion) oder in einem Skript
-  nutzen. Die Pause nach einer Ablehnung bleibt dabei bestehen.
-* **Testmeldung:** Die Aktion `dr37_lite.test_notification` sendet eine Beispielmeldung
-  über die beim Artikel gewählten Benachrichtigungsdienste. Tippen auf die Meldung
-  öffnet die Artikelseite. So lässt sich der ganze Weg prüfen, ohne auf eine
-  Preisänderung zu warten.
-* **Letzte Prüfung:** Der Diagnose-Sensor „Letzte Prüfung“ zeigt, wann zuletzt abgerufen
-  wurde, auch wenn sich der Preis nicht geändert hat.
-* Die erste Messung und Zeiten, in denen die Seite nicht lesbar war, lösen nie ein Ereignis aus.
+Beim Anlegen gibst du Adresse, Name, Prüfabstand und optional eine Preisgrenze
+in Euro an. Die Seite wird einmal abgerufen, und du siehst gleich, was gefunden
+wurde.
+
+Pro Artikel entsteht ein Gerät mit diesen Einträgen:
+
+* Preis, mit der Währung aus der Seite
+* Tiefstpreis und Höchstpreis seit Beginn der Beobachtung, der Zeitpunkt steht
+  im Attribut `since`. Den Höchstpreis trägt die Integration beim ersten Start
+  nach dem Update einmal aus dem Verlauf von Home Assistant nach, soweit dort
+  noch etwas gespeichert ist.
+* Ersparnis in Euro und in Prozent des aktuellen Preises (Grenze minus Preis,
+  also positiv). Beide Sensoren gibt es nur, solange eine Preisgrenze gesetzt ist
+  und der Preis auf oder unter ihr liegt. Liegt er darüber, sind sie
+  ausgeblendet. Beispiel: Grenze 30, Preis 27 ergibt 3 Euro und 11,1 Prozent.
+* Foto, falls die Produktseite ein Bild angibt
+* Verfügbar (an oder aus)
+* Quelle (In Ordnung, Blockiert, Nicht lesbar, Abruf fehlgeschlagen und so weiter)
+* ein Knopf „Jetzt prüfen“
+* Einstellungen direkt auf der Geräteseite: Preisgrenze (Zahlenfeld, 0 heißt
+  keine Grenze), Prüfabstand (Zahlenfeld) und ein Schalter für die Anzeige in
+  Home Assistant
+
+### Ereignisse
+
+Die Integration löst `dr37_lite_event` aus, das Feld `type` sagt, worum es geht:
+
+* `price_drop`: der Preis ist gesunken
+* `new_low`: der Preis liegt unter dem bisherigen Tiefstpreis (kommt zusätzlich
+  zu `price_drop`)
+* `back_in_stock` und `out_of_stock`: die Verfügbarkeit hat gewechselt
+* `below_limit`: die Preisgrenze wurde erreicht oder unterschritten, und der
+  Artikel ist nicht ausverkauft
+
+Die erste Messung und Zeiten, in denen die Seite nicht lesbar war, lösen nie ein
+Ereignis aus.
+
+### Benachrichtigungen
+
+Du kannst dir Meldungen ohne eigene Automation schicken lassen. Wähle beim
+Einrichten oder unter *Konfigurieren* bei „Benachrichtigen über“ einen
+vorhandenen Benachrichtigungsdienst, zum Beispiel dein Handy (`mobile_app_…`).
+Du kannst mehrere wählen. Gesendet wird bei Preissenkung (nur ohne Preisgrenze),
+bei erreichter Preisgrenze, wenn der Artikel wieder verfügbar ist und wenn er
+ausverkauft ist. Die Nachricht enthält Titel, Preise und Adresse. Bei Diensten
+der Home-Assistant-App öffnet ein Tipp auf die Meldung die Artikelseite. Lass
+das Feld leer, wenn du nur die Ereignisse oder eigene Automationen nutzen willst.
+
+Mit „Zusätzlich in Home Assistant unter Benachrichtigungen anzeigen“ erscheint
+jede Meldung auch in der Seitenleiste unter *Benachrichtigungen* und bleibt
+dort, bis du sie wegklickst. Pro Artikel und Meldungsart steht nur die
+neueste. Das geht auch ohne gewählten Benachrichtigungsdienst.
+
+Die Aktion `dr37_lite.test_notification` schickt eine Beispielmeldung über die
+beim Artikel gewählten Dienste. Damit prüfst du den ganzen Weg, ohne auf eine
+Preisänderung zu warten.
+
+### Preisgrenze
+
+Ist eine Preisgrenze gesetzt, meldet die Integration normale Preissenkungen
+nicht mehr, sondern erst, wenn der Preis die Grenze erreicht oder
+unterschreitet (und der Artikel nicht ausverkauft ist). „Wieder verfügbar“ und
+„ausverkauft“ kommen weiterhin. Ist der Artikel wieder lieferbar und der Preis
+liegt schon unter der Grenze, kommt nur die Meldung zur Preisgrenze.
+
+Das Ereignis `below_limit` kommt nur beim Unterschreiten, und erst wieder, wenn
+der Preis die Grenze zwischendurch überschritten hat. Die Ereignisse für eigene
+Automationen gibt es weiter für jede Art, auch `price_drop`. Ohne Preisgrenze
+wird jede Preissenkung gemeldet.
+
+### Rücksicht auf die Webseiten
+
+Abrufe an dieselbe Webseite laufen nacheinander mit mindestens 10 Sekunden
+Abstand, auch bei vielen Artikeln. Lehnt eine Webseite einen Abruf ab (etwa mit
+HTTP 429), ruft die Integration sie für die Dauer der Pause nicht mehr ab. Die
+Dauer richtet sich nach der Angabe der Webseite, sonst sind es 30 Minuten. Der
+Status zeigt dann „Blockiert“ mit der restlichen Pause.
+
+### Drop-Zeitfenster
+
+Für einen Drop, der zu einer bestimmten Zeit startet, kannst du beim Anlegen
+oder unter *Konfigurieren* ein Zeitfenster eintragen: Beginn und Ende (Uhrzeit
+in deiner Ortszeit) und einen kürzeren Abstand von 1 bis 60 Minuten. Ohne Datum
+gilt das Fenster jeden Tag, mit Datum nur an diesem Tag. Liegt das Ende vor dem
+Beginn, reicht das Fenster über Mitternacht.
+
+Nur im Fenster wird öfter geprüft, danach gilt wieder der normale Abstand. Am
+Anfang und am Ende des Fensters wird sofort geprüft. Das belastet die Webseite
+viel weniger als dauerhaft kurze Abstände. Die Pause nach einer Ablehnung gilt
+auch im Fenster.
+
+### Einstellungen am Gerät
+
+Preisgrenze, Prüfabstand und die Anzeige in Home Assistant änderst du direkt am
+Gerät (Bereich „Konfiguration“). Die Änderung gilt sofort, ohne Neuladen und
+ohne zusätzlichen Abruf. Ein neuer Prüfabstand läuft ab dem Zeitpunkt der
+Änderung. Alles andere, also Benachrichtigungsdienste und Drop-Zeitfenster,
+findest du unter *Konfigurieren*.
+
+### Weitere Aktionen und Sensoren
+
+* `dr37_lite.check_all` ruft alle Artikel sofort ab. Du kannst die Aktion als
+  Knopf im Dashboard (Tippen-Aktion) oder in einem Skript nutzen. Die Pause nach
+  einer Ablehnung bleibt dabei bestehen.
+* Der Diagnose-Sensor „Letzte Prüfung“ zeigt, wann zuletzt abgerufen wurde, auch
+  wenn sich der Preis nicht geändert hat.
 
 ## Was sie nicht kann
 
-* **Kein Kaufen, kein Warenkorb, keine Anmeldung in Shops.**
-* **Kein Browser.** Es zählt, was die Seite beim einfachen Abruf im HTML
-  mitliefert (schema.org-Daten als JSON-LD oder Microdata, Meta-Angaben und die
-  Aufbauten einiger verbreiteter Shopsysteme). Seiten, die Preise erst per
-  JavaScript nachladen, oder Seiten mit Bot-Prüfung bleiben „nicht lesbar“
-  bzw. „blockiert“. Dafür ist DR-37 mit Browser-Abruf gedacht.
+* Sie kauft nichts, kennt keinen Warenkorb und meldet sich in keinem Shop an.
+* Sie hat keinen Browser. Es zählt nur, was die Seite beim einfachen Abruf im HTML
+  mitliefert: schema.org-Daten (JSON-LD oder Microdata), Meta-Angaben und die
+  Aufbauten einiger verbreiteter Shopsysteme. Seiten, die Preise erst per
+  JavaScript nachladen, bleiben „nicht lesbar“, Seiten mit Bot-Prüfung
+  „blockiert“. Dafür gibt es DR-37 mit Browser-Abruf.
 
 ## Installation
 
-Über [HACS](https://hacs.xyz): *Benutzerdefinierte Repositories* →
-`https://github.com/mike-139/dr37-lite`, Kategorie *Integration*. Herunterladen,
-Home Assistant neu starten, dann *Einstellungen → Geräte & Dienste →
-Integration hinzufügen → DR-37 Lite*.
+Die Installation läuft über [HACS](https://hacs.xyz): *Benutzerdefinierte
+Repositories* öffnen, `https://github.com/mike-139/dr37-lite` eintragen und als
+Kategorie *Integration* wählen. Dann herunterladen, Home Assistant neu starten
+und unter *Einstellungen → Geräte & Dienste → Integration hinzufügen* „DR-37
+Lite“ wählen.
 
-Benötigt Home Assistant 2026.9.0 oder neuer.
+Voraussetzung ist Home Assistant 2026.9.0 oder neuer.
 
 ## Beispiel: eigene Automation bei erreichter Preisgrenze
 
@@ -152,15 +205,18 @@ automation:
 
 ## Sicherheit
 
-Es werden nur öffentliche `https://`-Adressen abgerufen (auch Weiterleitungen
-werden einzeln geprüft); Adressen im Heimnetz sind gesperrt. Was geprüft
-wurde (Abhängigkeiten, TLS, Checkliste) und was nicht, steht in
-[docs/sicherheit.md](docs/sicherheit.md), Meldewege in [SECURITY.md](SECURITY.md).
+Abgerufen werden nur öffentliche `https://`-Adressen. Auch Weiterleitungen
+werden einzeln geprüft, Adressen im Heimnetz sind gesperrt. Was geprüft wurde
+(Abhängigkeiten, TLS, Checkliste) und was nicht, steht in
+[docs/sicherheit.md](docs/sicherheit.md). Meldewege findest du in
+[SECURITY.md](SECURITY.md).
 
 ## Spenden
 
-DR-37 Lite ist kostenlos. Wenn es dir nützt: <https://buymeacoffee.com/mike139>
+DR-37 Lite ist kostenlos. Wenn es dir nützt, freue ich mich über einen Kaffee:
+
+[![Buy Me A Coffee](https://cdn.buymeacoffee.com/buttons/default-blue.png)](https://buymeacoffee.com/mike139)
 
 ## Lizenz
 
-[GNU AGPL v3 oder neuer](LICENSE).
+[GNU AGPL v3 oder neuer](LICENSE)
